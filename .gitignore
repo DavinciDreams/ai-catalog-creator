@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-main/
+release/
+*.log
+.DS_Store
+.env
+.env.local
+sample-assets/
+test-output/

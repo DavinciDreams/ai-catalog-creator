@@ -1,0 +1,209 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import type {
+  Asset,
+  CatalogEntry,
+  EnrichmentProgress,
+  Project,
+  ScanProgress,
+} from '../shared/types';
+import { ProjectSidebar } from './components/ProjectSidebar';
+import { AssetGrid } from './components/AssetGrid';
+import { AssetDetail } from './components/AssetDetail';
+import { ProvidersModal } from './components/ProvidersModal';
+import { ExportModal } from './components/ExportModal';
+import { Toolbar } from './components/Toolbar';
+
+export function App(): JSX.Element {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProject, setActiveProject] = useState<Project | null>(null);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
+  const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
+  const [enrichProgress, setEnrichProgress] = useState<EnrichmentProgress | null>(null);
+  const [showProviders, setShowProviders] = useState(false);
+  const [showExport, setShowExport] = useState(false);
+
+  const refreshProjects = useCallback(async () => {
+    const list = await window.api.project.list();
+    setProjects(list);
+  }, []);
+
+  const refreshAssets = useCallback(async (projectId: string) => {
+    const list = await window.api.assets.list(projectId);
+    setAssets(list);
+  }, []);
+
+  useEffect(() => {
+    void refreshProjects();
+  }, [refreshProjects]);
+
+  useEffect(() => {
+    const off1 = window.api.scan.onProgress((p) => {
+      setScanProgress(p);
+      if (activeProject && p.projectId === activeProject.id) {
+        void refreshAssets(activeProject.id);
+      }
+    });
+    const off2 = window.api.catalog.onEnrichmentProgress((p) => {
+      setEnrichProgress(p);
+      if (activeProject && p.projectId === activeProject.id) {
+        void refreshAssets(activeProject.id);
+        if (selectedAssetId && p.assetId === selectedAssetId && p.status === 'ready') {
+          void window.api.catalog.get(selectedAssetId).then(setSelectedEntry);
+        }
+      }
+    });
+    return () => {
+      off1();
+      off2();
+    };
+  }, [activeProject, refreshAssets, selectedAssetId]);
+
+  useEffect(() => {
+    if (selectedAssetId) {
+      void window.api.catalog.get(selectedAssetId).then(setSelectedEntry);
+    } else {
+      setSelectedEntry(null);
+    }
+  }, [selectedAssetId]);
+
+  const handleCreateProject = useCallback(async () => {
+    const folder = await window.api.dialog.pickFolder();
+    if (!folder) return;
+    const parts = folder.split(/[\\/]/).filter(Boolean);
+    const defaultName = parts[parts.length - 1] || 'Untitled Catalog';
+    const name = window.prompt('Catalog name:', defaultName) ?? defaultName;
+    const proj = await window.api.project.create(name, folder);
+    await refreshProjects();
+    setActiveProject(proj);
+    await window.api.scan.start(proj.id);
+    await refreshAssets(proj.id);
+  }, [refreshAssets, refreshProjects]);
+
+  const handleOpenProject = useCallback(
+    async (projectId: string) => {
+      const proj = await window.api.project.open(projectId);
+      setActiveProject(proj);
+      setSelectedAssetId(null);
+      await refreshAssets(proj.id);
+      await window.api.scan.start(proj.id);
+    },
+    [refreshAssets],
+  );
+
+  const handleEnrichAll = useCallback(async () => {
+    if (!activeProject) return;
+    await window.api.catalog.enrichAll(activeProject.id);
+  }, [activeProject]);
+
+  const handleEnrichOne = useCallback(async (assetId: string) => {
+    try {
+      await window.api.catalog.enrichOne(assetId);
+    } catch (e) {
+      alert(`Enrichment failed: ${(e as Error).message}`);
+    }
+  }, []);
+
+  const handleSaveEntry = useCallback(async (entry: CatalogEntry) => {
+    const updated = await window.api.catalog.update(entry);
+    setSelectedEntry(updated);
+  }, []);
+
+  const handleSetProvider = useCallback(
+    async (providerId: string, model: string) => {
+      if (!activeProject) return;
+      const updated = await window.api.project.setActiveProvider(
+        activeProject.id,
+        providerId as Project['activeProvider'],
+        model,
+      );
+      setActiveProject(updated);
+      await refreshProjects();
+    },
+    [activeProject, refreshProjects],
+  );
+
+  const selectedAsset = useMemo(
+    () => assets.find((a) => a.id === selectedAssetId) ?? null,
+    [assets, selectedAssetId],
+  );
+
+  return (
+    <div className="app">
+      <div className="titlebar">
+        <h1>AI Catalog Creator</h1>
+        <div className="meta">
+          {activeProject ? (
+            <>
+              {activeProject.activeProvider} / {activeProject.activeModel}
+            </>
+          ) : (
+            'No catalog open'
+          )}
+        </div>
+      </div>
+      <div className="body">
+        <div className="sidebar">
+          <h2>Catalogs</h2>
+          <ProjectSidebar
+            projects={projects}
+            activeId={activeProject?.id ?? null}
+            onOpen={handleOpenProject}
+            onNew={handleCreateProject}
+          />
+          <h2>Settings</h2>
+          <button style={{ width: '100%' }} onClick={() => setShowProviders(true)}>
+            AI Providers & API Keys
+          </button>
+        </div>
+        <div className="main">
+          {!activeProject ? (
+            <div className="empty">
+              <h2>No catalog open</h2>
+              <p>Create a catalog by selecting a folder of images or 3D assets.</p>
+              <button className="primary" onClick={handleCreateProject}>
+                + New Catalog
+              </button>
+            </div>
+          ) : (
+            <>
+              <Toolbar
+                project={activeProject}
+                assets={assets}
+                scanProgress={scanProgress}
+                enrichProgress={enrichProgress}
+                onEnrichAll={handleEnrichAll}
+                onSetProvider={handleSetProvider}
+                onExport={() => setShowExport(true)}
+              />
+              <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <AssetGrid
+                    assets={assets}
+                    selectedId={selectedAssetId}
+                    onSelect={setSelectedAssetId}
+                  />
+                </div>
+                {selectedAsset && (
+                  <div style={{ width: 420, flexShrink: 0 }}>
+                    <AssetDetail
+                      asset={selectedAsset}
+                      entry={selectedEntry}
+                      onEnrich={() => handleEnrichOne(selectedAsset.id)}
+                      onSave={handleSaveEntry}
+                    />
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+      {showProviders && <ProvidersModal onClose={() => setShowProviders(false)} />}
+      {showExport && activeProject && (
+        <ExportModal project={activeProject} onClose={() => setShowExport(false)} />
+      )}
+    </div>
+  );
+}
