@@ -150,7 +150,7 @@ async function prepareImagesForAsset(
   if (asset.kind === 'model3d') {
     const renderDir = path.join(thumbnailRoot, asset.projectId, asset.id);
     fs.mkdirSync(renderDir, { recursive: true });
-    const { imagePaths } = await renderTurntable({
+    const renderResult = await renderTurntable({
       inputPath: asset.absolutePath,
       outputDir: renderDir,
       angles: 4,
@@ -158,8 +158,11 @@ async function prepareImagesForAsset(
       scriptPath: blenderScriptPath,
       timeoutMs: 180_000,
     });
+    const { imagePaths } = renderResult;
     if (imagePaths.length === 0) {
-      throw new Error('Blender produced no renders.');
+      throw new Error(
+        `Blender produced no renders.\nOutput files: ${renderResult.outputDirFiles.join(', ') || 'none'}\nSTDOUT: ${renderResult.stdout.slice(-1000)}\nSTDERR: ${renderResult.stderr.slice(-1000)}`,
+      );
     }
     const results = [];
     for (const p of imagePaths) {

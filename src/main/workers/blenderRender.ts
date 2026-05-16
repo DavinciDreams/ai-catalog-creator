@@ -102,6 +102,9 @@ export interface RenderOptions {
 
 export interface RenderResult {
   imagePaths: string[];
+  stdout: string;
+  stderr: string;
+  outputDirFiles: string[];
 }
 
 export class BlenderNotFoundError extends Error {
@@ -158,9 +161,9 @@ export async function renderTurntable(opts: RenderOptions): Promise<RenderResult
     });
     child.on('close', (code) => {
       clearTimeout(timeout);
+      const stderr = Buffer.concat(stderrChunks).toString('utf8');
+      const stdout = Buffer.concat(stdoutChunks).toString('utf8');
       if (code !== 0) {
-        const stderr = Buffer.concat(stderrChunks).toString('utf8');
-        const stdout = Buffer.concat(stdoutChunks).toString('utf8');
         reject(new Error(`Blender exited with code ${code}.\nSTDERR: ${stderr.slice(-500)}\nSTDOUT: ${stdout.slice(-500)}`));
         return;
       }
@@ -168,7 +171,17 @@ export async function renderTurntable(opts: RenderOptions): Promise<RenderResult
         path.join(opts.outputDir, `angle_${i}.png`),
       );
       const actual = expected.filter((p) => fs.existsSync(p));
-      resolve({ imagePaths: actual.length > 0 ? actual : rendered });
+      const outputDirFiles = fs.existsSync(opts.outputDir) ? fs.readdirSync(opts.outputDir) : [];
+      const pngFiles = outputDirFiles
+        .filter((file) => file.toLowerCase().endsWith('.png'))
+        .map((file) => path.join(opts.outputDir, file));
+      const renderedFiles = rendered.filter((p) => fs.existsSync(p));
+      resolve({
+        imagePaths: actual.length > 0 ? actual : renderedFiles.length > 0 ? renderedFiles : pngFiles,
+        stdout,
+        stderr,
+        outputDirFiles,
+      });
     });
   });
 }

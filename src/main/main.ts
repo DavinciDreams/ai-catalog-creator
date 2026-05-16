@@ -48,8 +48,9 @@ function getThumbnailRoot(): string {
 }
 
 function getBlenderScriptPath(): string {
-  if (isDev) {
-    return path.join(__dirname, '..', '..', 'resources', 'blender', 'render_turntable.py');
+  const localScript = path.join(__dirname, '..', '..', 'resources', 'blender', 'render_turntable.py');
+  if (fs.existsSync(localScript)) {
+    return localScript;
   }
   return path.join(process.resourcesPath, 'resources', 'blender', 'render_turntable.py');
 }

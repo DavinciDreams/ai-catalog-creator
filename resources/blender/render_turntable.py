@@ -40,6 +40,7 @@ def clear_scene() -> None:
 
 def import_asset(path: str) -> None:
     ext = os.path.splitext(path)[1].lower()
+    print(f"IMPORT:{path}", flush=True)
     if ext in (".glb", ".gltf"):
         bpy.ops.import_scene.gltf(filepath=path)
     elif ext == ".obj":
@@ -65,6 +66,8 @@ def import_asset(path: str) -> None:
         bpy.ops.import_scene.autodesk_3ds(filepath=path)
     else:
         raise RuntimeError(f"Unsupported extension: {ext}")
+    mesh_count = len([obj for obj in bpy.data.objects if obj.type == "MESH"])
+    print(f"IMPORTED_MESHES:{mesh_count}", flush=True)
 
 
 def scene_bounds() -> tuple[Vector, Vector]:
@@ -160,6 +163,8 @@ def main() -> int:
         out_path = os.path.join(args.output, f"angle_{i}.png")
         bpy.context.scene.render.filepath = out_path
         bpy.ops.render.render(write_still=True)
+        if not os.path.exists(out_path):
+            raise RuntimeError(f"Render completed but file was not created: {out_path}")
         print(f"RENDERED:{out_path}", flush=True)
 
     print("DONE", flush=True)
