@@ -56,6 +56,12 @@ function getOllamaBaseUrl(): string {
   return process.env.OLLAMA_BASE_URL ?? 'http://127.0.0.1:11434';
 }
 
+function getEnrichmentConcurrency(provider: ProviderId): number {
+  if (provider === 'ollama') return Number(process.env.OLLAMA_CONCURRENCY ?? 1);
+  if (provider === 'nemotron') return Number(process.env.NEMOTRON_CONCURRENCY ?? 4);
+  return Number(process.env.ENRICHMENT_CONCURRENCY ?? 3);
+}
+
 function broadcast<T>(channel: string, payload: T): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
@@ -216,7 +222,7 @@ function registerIpc(): void {
       model: project.activeModel,
       thumbnailRoot: getThumbnailRoot(),
       blenderScriptPath: getBlenderScriptPath(),
-      concurrency: project.activeProvider === 'ollama' ? 1 : 3,
+      concurrency: getEnrichmentConcurrency(project.activeProvider),
       onProgress: (p: EnrichmentProgress) => broadcast(IPC.catalog.onEnrichmentProgress, p),
     }).catch((err) => {
       broadcast(IPC.catalog.onEnrichmentProgress, {
