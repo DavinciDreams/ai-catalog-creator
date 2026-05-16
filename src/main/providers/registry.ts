@@ -127,6 +127,7 @@ export function createProvider(id: ProviderId, deps: ProviderRegistryDeps): Visi
         defaultModel: 'mlx-community/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-mxfp4',
         getApiKey: () => deps.getApiKey('nemotron'),
         requiresApiKey: false,
+        supportsJsonResponseFormat: false,
       });
     case 'nvidia':
       return new OpenAICompatibleProvider({

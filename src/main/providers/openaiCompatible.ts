@@ -29,6 +29,7 @@ export interface OpenAICompatibleOptions {
   authHeader?: (key: string) => Record<string, string>;
   extraHeaders?: Record<string, string>;
   filterModels?: (models: OpenAIModel[]) => string[];
+  supportsJsonResponseFormat?: boolean;
 }
 
 export class OpenAICompatibleProvider implements VisionProvider {
@@ -108,7 +109,7 @@ export class OpenAICompatibleProvider implements VisionProvider {
         { role: 'user', content: contentParts },
       ],
     };
-    if (req.jsonSchema) {
+    if (req.jsonSchema && this.opts.supportsJsonResponseFormat !== false) {
       body.response_format = { type: 'json_object' };
     }
 
