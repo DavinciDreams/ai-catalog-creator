@@ -3,651 +3,972 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AI Catalog Creator | Coming Soon</title>
+    <title>Catalog Creator — Drop a folder, get a Shopify-ready catalog</title>
     <meta
       name="description"
-      content="AI Catalog Creator turns folders of images and 3D assets into editable product listings and Shopify-ready catalog exports."
+      content="Catalog Creator is the asset management tool for creatives. Drop in a folder of images, 3D models, and video — get auto-tagged, captioned, keyworded product listings and a Shopify-ready CSV."
     />
-    <meta property="og:title" content="AI Catalog Creator" />
+    <meta property="og:title" content="Catalog Creator — Drop a folder, get a Shopify-ready catalog" />
     <meta
       property="og:description"
-      content="Catalog images and 3D assets faster with AI-generated product titles, descriptions, tags, and Shopify-ready exports."
+      content="The asset management tool for creatives. AI auto-tags, summarizes, and captions your media, then exports a Shopify-ready CSV."
     />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#f8fafc" />
+    <meta name="theme-color" content="#0b0f1a" />
     <style>
       :root {
-        color-scheme: light;
-        --ink: #172033;
-        --muted: #5f6b7a;
-        --soft: #eef2f6;
-        --panel: #ffffff;
-        --line: #d8e0e8;
-        --green: #18715a;
-        --blue: #255fc8;
-        --amber: #946316;
-        --rose: #b04455;
-        --shadow: 0 24px 70px rgba(20, 31, 48, 0.14);
+        color-scheme: dark;
+        --bg: #0b0f1a;
+        --bg-soft: #111626;
+        --panel: #151b2e;
+        --panel-2: #1a2138;
+        --ink: #eef2fb;
+        --ink-dim: #aab3c8;
+        --muted: #7a849c;
+        --line: #232c47;
+        --line-soft: #1c2540;
+        --accent: #7cf0c2;
+        --accent-2: #8fb6ff;
+        --warn: #f5c97a;
+        --rose: #ff8aa1;
+        --grad: linear-gradient(135deg, #7cf0c2 0%, #8fb6ff 60%, #c69bff 100%);
+        --shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
       }
 
-      * {
-        box-sizing: border-box;
-      }
+      * { box-sizing: border-box; }
+
+      html, body { height: 100%; }
 
       body {
         margin: 0;
-        font-family:
-          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         color: var(--ink);
-        background: #f8fafc;
-        letter-spacing: 0;
+        background:
+          radial-gradient(1100px 600px at 80% -10%, rgba(140, 180, 255, 0.18), transparent 60%),
+          radial-gradient(900px 500px at -10% 10%, rgba(124, 240, 194, 0.12), transparent 55%),
+          var(--bg);
+        -webkit-font-smoothing: antialiased;
+        letter-spacing: -0.005em;
       }
 
-      a {
-        color: inherit;
+      a { color: inherit; }
+
+      .sr-only {
+        position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+        overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
       }
 
-      .page {
-        min-height: 100vh;
-      }
-
-      .nav {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-        width: min(1160px, calc(100% - 40px));
+      .container {
+        width: min(1180px, calc(100% - 40px));
         margin: 0 auto;
+      }
+
+      /* NAV */
+      .nav {
+        display: flex; align-items: center; justify-content: space-between;
         padding: 22px 0;
       }
-
       .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        font-weight: 650;
+        display: inline-flex; align-items: center; gap: 10px;
+        font-weight: 650; letter-spacing: -0.01em;
       }
-
       .mark {
-        display: grid;
-        place-items: center;
-        width: 34px;
-        height: 34px;
-        border: 1px solid #cfd8e3;
+        display: grid; place-items: center;
+        width: 32px; height: 32px;
         border-radius: 8px;
-        background: #ffffff;
-        box-shadow: 0 8px 20px rgba(22, 31, 44, 0.08);
+        background: var(--grad);
+        color: #0b0f1a;
+        font-weight: 800;
+        font-size: 13px;
+        box-shadow: 0 8px 24px rgba(124, 240, 194, 0.25);
       }
-
       .nav-links {
-        display: flex;
-        align-items: center;
-        gap: 18px;
-        color: var(--muted);
-        font-size: 14px;
+        display: flex; align-items: center; gap: 22px;
+        color: var(--ink-dim); font-size: 14px;
       }
-
-      .nav-links a {
-        text-decoration: none;
+      .nav-links a { text-decoration: none; }
+      .nav-links a:hover { color: var(--ink); }
+      .nav-cta {
+        padding: 8px 14px; border: 1px solid var(--line);
+        border-radius: 8px; background: var(--panel);
+        color: var(--ink); text-decoration: none; font-size: 14px;
       }
+      .nav-cta:hover { border-color: var(--accent-2); }
 
+      /* HERO */
       .hero {
-        width: min(1160px, calc(100% - 40px));
-        margin: 0 auto;
-        padding: 54px 0 40px;
+        padding: 56px 0 36px;
         display: grid;
-        grid-template-columns: minmax(0, 0.9fr) minmax(460px, 1.1fr);
-        gap: 42px;
+        grid-template-columns: minmax(0, 1fr) minmax(520px, 1.05fr);
+        gap: 48px;
         align-items: center;
       }
-
       .eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 10px;
-        border: 1px solid #d2dbe5;
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 6px 12px;
+        border: 1px solid var(--line);
         border-radius: 999px;
-        color: #39465a;
-        background: rgba(255, 255, 255, 0.78);
+        color: var(--ink-dim);
+        background: rgba(21, 27, 46, 0.7);
         font-size: 13px;
       }
-
       .dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--green);
+        width: 8px; height: 8px; border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 4px rgba(124, 240, 194, 0.18);
       }
-
       h1 {
         margin: 18px 0 16px;
-        font-size: clamp(42px, 6vw, 72px);
-        line-height: 0.96;
-        letter-spacing: 0;
+        font-size: clamp(40px, 5.6vw, 68px);
+        line-height: 1.02;
+        letter-spacing: -0.02em;
         font-weight: 720;
       }
-
+      h1 .grad {
+        background: var(--grad);
+        -webkit-background-clip: text; background-clip: text;
+        color: transparent;
+      }
       .lead {
         margin: 0;
-        max-width: 620px;
-        color: var(--muted);
+        max-width: 560px;
+        color: var(--ink-dim);
         font-size: 19px;
-        line-height: 1.58;
+        line-height: 1.6;
       }
+      .lead b { color: var(--ink); font-weight: 600; }
 
       .signup {
-        margin-top: 30px;
+        margin-top: 28px;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         gap: 10px;
-        max-width: 560px;
+        max-width: 520px;
       }
-
       .signup input {
-        width: 100%;
-        min-height: 50px;
-        border: 1px solid #cbd5df;
-        border-radius: 8px;
-        padding: 0 15px;
+        width: 100%; min-height: 52px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0 16px;
         color: var(--ink);
-        background: #ffffff;
-        font: inherit;
-        outline: none;
+        background: var(--panel);
+        font: inherit; outline: none;
+        transition: border-color 0.15s, box-shadow 0.15s;
       }
-
+      .signup input::placeholder { color: var(--muted); }
       .signup input:focus {
-        border-color: var(--blue);
-        box-shadow: 0 0 0 4px rgba(37, 95, 200, 0.12);
+        border-color: var(--accent-2);
+        box-shadow: 0 0 0 4px rgba(143, 182, 255, 0.18);
       }
-
       .button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 50px;
-        padding: 0 18px;
-        border: 1px solid #163f8d;
-        border-radius: 8px;
-        color: #ffffff;
-        background: var(--blue);
-        font: inherit;
-        font-weight: 650;
-        cursor: pointer;
-        text-decoration: none;
-        white-space: nowrap;
+        display: inline-flex; align-items: center; justify-content: center;
+        min-height: 52px; padding: 0 22px;
+        border: 0; border-radius: 10px;
+        color: #0b0f1a;
+        background: var(--grad);
+        font: inherit; font-weight: 700;
+        cursor: pointer; text-decoration: none; white-space: nowrap;
+        box-shadow: 0 10px 30px rgba(124, 240, 194, 0.25);
+        transition: transform 0.1s ease, box-shadow 0.2s ease;
       }
-
-      .button:hover {
-        background: #1d53b4;
-      }
+      .button:hover { transform: translateY(-1px); box-shadow: 0 14px 40px rgba(124, 240, 194, 0.35); }
+      .button:active { transform: translateY(0); }
 
       .status {
-        min-height: 22px;
-        margin-top: 10px;
-        color: var(--muted);
-        font-size: 14px;
+        min-height: 22px; margin-top: 12px;
+        color: var(--ink-dim); font-size: 14px;
+      }
+      .micro {
+        margin-top: 14px;
+        color: var(--muted); font-size: 13px;
       }
 
       .proof {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
+        display: flex; flex-wrap: wrap; gap: 8px;
         margin-top: 26px;
-        color: #4a5567;
-        font-size: 14px;
       }
-
       .proof span {
-        padding: 7px 10px;
-        border: 1px solid #d8e0e8;
-        border-radius: 8px;
-        background: rgba(255, 255, 255, 0.7);
+        padding: 7px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--ink-dim);
+        background: rgba(21, 27, 46, 0.6);
+        font-size: 13px;
       }
 
-      .product-shot {
+      /* HERO VISUAL — folder -> AI -> CSV */
+      .demo {
         position: relative;
-        min-height: 520px;
-        border: 1px solid #cdd7e2;
-        border-radius: 8px;
-        background: #ffffff;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background:
+          linear-gradient(180deg, rgba(143, 182, 255, 0.06), transparent 30%),
+          var(--panel);
         box-shadow: var(--shadow);
         overflow: hidden;
       }
-
-      .app-topbar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
+      .demo-bar {
+        display: flex; align-items: center; justify-content: space-between;
         padding: 14px 16px;
-        border-bottom: 1px solid var(--line);
-        background: #fbfcfe;
+        border-bottom: 1px solid var(--line-soft);
+        background: var(--bg-soft);
       }
-
-      .window-dots {
-        display: flex;
-        gap: 6px;
-      }
-
-      .window-dots i {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        background: #cbd5df;
-      }
-
+      .window-dots { display: flex; gap: 6px; }
+      .window-dots i { width: 11px; height: 11px; border-radius: 50%; background: #2a3354; }
+      .window-dots i:nth-child(1) { background: #ff8aa1; }
+      .window-dots i:nth-child(2) { background: #f5c97a; }
+      .window-dots i:nth-child(3) { background: #7cf0c2; }
       .pill {
-        padding: 6px 9px;
-        border-radius: 999px;
-        border: 1px solid #d2dbe5;
-        color: #405064;
-        background: #ffffff;
+        padding: 6px 10px; border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--ink-dim);
+        background: rgba(21, 27, 46, 0.7);
         font-size: 12px;
+        display: inline-flex; align-items: center; gap: 6px;
+      }
+      .pulse {
+        width: 7px; height: 7px; border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 0 0 rgba(124, 240, 194, 0.6);
+        animation: pulse 1.6s infinite;
+      }
+      @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(124, 240, 194, 0.5); }
+        70% { box-shadow: 0 0 0 8px rgba(124, 240, 194, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(124, 240, 194, 0); }
       }
 
-      .app-body {
+      .pipeline {
         display: grid;
-        grid-template-columns: 170px 1fr;
-        min-height: 470px;
+        grid-template-columns: 1fr auto 1.05fr auto 1fr;
+        gap: 14px;
+        align-items: stretch;
+        padding: 18px;
+      }
+      .stage {
+        border: 1px solid var(--line-soft);
+        border-radius: 12px;
+        background: var(--panel-2);
+        padding: 14px;
+        min-height: 320px;
+        display: flex; flex-direction: column;
+      }
+      .stage h4 {
+        margin: 0 0 4px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--ink-dim);
+        font-weight: 600;
+      }
+      .stage .sub {
+        color: var(--muted); font-size: 12px; margin-bottom: 12px;
+      }
+      .arrow {
+        align-self: center;
+        color: var(--ink-dim);
+        font-size: 18px;
       }
 
-      .sidebar {
-        padding: 16px;
-        border-right: 1px solid var(--line);
-        background: #f6f8fb;
+      /* Stage 1: folder */
+      .folder {
+        flex: 1;
+        border: 1px dashed #34406a;
+        border-radius: 10px;
+        padding: 10px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        align-content: start;
+      }
+      .tile {
+        aspect-ratio: 1 / 1;
+        border-radius: 8px;
+        background: #20294a;
+        position: relative;
+        overflow: hidden;
+      }
+      .tile::after {
+        content: ""; position: absolute; inset: 0;
+        background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), transparent 40%);
+      }
+      .tile.t1 { background: linear-gradient(135deg, #8fb3d9, #d7b16f 52%, #46636f); }
+      .tile.t2 { background: linear-gradient(135deg, #d8dfe8, #6e8b7f 48%, #253547); }
+      .tile.t3 { background: linear-gradient(135deg, #c2a38b, #6e6b9b 50%, #273447); }
+      .tile.t4 { background: linear-gradient(135deg, #2c3e6a, #6c8bff 60%, #1c2540); }
+      .tile.t5 { background: linear-gradient(135deg, #4a3a6b, #c69bff 60%, #1c2540); }
+      .tile.t6 { background: linear-gradient(135deg, #1f3a3a, #7cf0c2 60%, #102220); }
+      .tile .ext {
+        position: absolute; left: 6px; bottom: 6px;
+        font-size: 10px;
+        padding: 2px 6px; border-radius: 4px;
+        background: rgba(11, 15, 26, 0.7);
+        color: var(--ink);
       }
 
-      .side-item {
-        height: 34px;
-        margin-bottom: 8px;
-        border-radius: 7px;
-        background: #e8edf3;
+      /* Stage 2: AI */
+      .ai-card {
+        flex: 1;
+        border-radius: 10px;
+        padding: 12px;
+        background:
+          linear-gradient(180deg, rgba(124,240,194,0.06), transparent 40%),
+          #1a2138;
+        border: 1px solid #2a3354;
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .ai-row {
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        background: #131a2e;
+        border: 1px solid var(--line-soft);
+        font-size: 13px;
+      }
+      .ai-row .check {
+        width: 16px; height: 16px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: #0b0f1a;
+        display: grid; place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        flex: none;
+      }
+      .ai-row.pending .check {
+        background: transparent;
+        border: 1.5px solid var(--ink-dim);
+        color: transparent;
+      }
+      .ai-row .label { color: var(--ink); }
+      .ai-row .meta { color: var(--muted); margin-left: auto; font-size: 11px; }
+
+      .progress-mini {
+        margin-top: auto;
+        height: 6px;
+        border-radius: 99px;
+        background: #232c47;
+        overflow: hidden;
+      }
+      .progress-mini b {
+        display: block; height: 100%; width: 72%;
+        background: var(--grad);
       }
 
-      .side-item:nth-child(1) {
-        background: #d9e6f7;
+      /* Stage 3: CSV output */
+      .csv {
+        flex: 1;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--line-soft);
+        background: #0f1426;
+        font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        font-size: 11px;
       }
-
-      .workspace {
-        padding: 16px;
+      .csv-head {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1.4fr;
+        padding: 8px 10px;
+        background: #131a2e;
+        color: var(--ink-dim);
+        border-bottom: 1px solid var(--line-soft);
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
       }
-
-      .toolbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        margin-bottom: 16px;
+      .csv-row {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1.4fr;
+        padding: 8px 10px;
+        color: var(--ink);
+        border-bottom: 1px solid var(--line-soft);
       }
+      .csv-row:last-child { border-bottom: 0; }
+      .csv-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .csv-row .tag { color: var(--accent); }
+      .csv-row .price { color: var(--warn); }
 
-      .toolbar h2 {
+      .demo-foot {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 12px 18px;
+        border-top: 1px solid var(--line-soft);
+        background: var(--bg-soft);
+        color: var(--ink-dim); font-size: 13px;
+      }
+      .demo-foot strong { color: var(--ink); font-weight: 600; }
+
+      /* LOGO STRIP */
+      .logos {
+        margin-top: 36px;
+        padding: 18px 0;
+        border-top: 1px solid var(--line-soft);
+        border-bottom: 1px solid var(--line-soft);
+        display: flex; flex-wrap: wrap;
+        align-items: center; justify-content: center;
+        gap: 28px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .logos b { color: var(--ink-dim); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 11px; }
+      .logos span { color: var(--ink); font-weight: 600; letter-spacing: -0.01em; }
+
+      /* SECTIONS */
+      .section { padding: 84px 0 0; }
+      .section-head {
+        max-width: 720px;
+        margin: 0 auto 36px;
+        text-align: center;
+      }
+      .section-head .kicker {
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      .section-head h2 {
+        margin: 10px 0 12px;
+        font-size: clamp(28px, 3.4vw, 40px);
+        line-height: 1.12;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .section-head p {
         margin: 0;
+        color: var(--ink-dim);
+        font-size: 17px;
+        line-height: 1.6;
+      }
+
+      /* STEPS */
+      .steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .step {
+        position: relative;
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      .step .num {
+        display: inline-grid; place-items: center;
+        width: 28px; height: 28px;
+        border-radius: 8px;
+        background: rgba(124, 240, 194, 0.12);
+        color: var(--accent);
+        font-weight: 700; font-size: 13px;
+        margin-bottom: 14px;
+      }
+      .step h3 {
+        margin: 0 0 6px;
         font-size: 18px;
         font-weight: 650;
       }
-
-      .progress {
-        width: 190px;
-        height: 10px;
-        border-radius: 99px;
-        background: #e6ebf1;
-        overflow: hidden;
+      .step p {
+        margin: 0;
+        color: var(--ink-dim);
+        font-size: 15px;
+        line-height: 1.55;
       }
 
-      .progress b {
-        display: block;
-        width: 72%;
-        height: 100%;
-        background: var(--green);
-      }
-
-      .grid {
+      /* FEATURES */
+      .features {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .feature {
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+      .feature .icon {
+        width: 36px; height: 36px;
+        border-radius: 9px;
+        background: rgba(143, 182, 255, 0.1);
+        display: grid; place-items: center;
+        margin-bottom: 14px;
+        color: var(--accent-2);
+      }
+      .feature h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        font-weight: 650;
+      }
+      .feature p {
+        margin: 0;
+        color: var(--ink-dim);
+        font-size: 14px;
+        line-height: 1.55;
       }
 
-      .card {
-        border: 1px solid #d8e0e8;
-        border-radius: 8px;
-        background: #ffffff;
-        overflow: hidden;
+      /* BEFORE / AFTER */
+      .ba {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
       }
-
-      .thumb {
-        height: 108px;
-        background:
-          radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.8), transparent 30%),
-          linear-gradient(135deg, #8fb3d9, #d7b16f 52%, #46636f);
+      .ba-card {
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
       }
-
-      .card:nth-child(2) .thumb {
-        background:
-          radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.9), transparent 28%),
-          linear-gradient(135deg, #d8dfe8, #6e8b7f 48%, #253547);
+      .ba-card.after { background: linear-gradient(180deg, rgba(124,240,194,0.06), transparent 40%), var(--panel); border-color: rgba(124,240,194,0.3); }
+      .ba-tag {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: rgba(255,138,161,0.12);
+        color: var(--rose);
+        margin-bottom: 14px;
       }
-
-      .card:nth-child(3) .thumb {
-        background:
-          radial-gradient(circle at 65% 28%, rgba(255, 255, 255, 0.9), transparent 26%),
-          linear-gradient(135deg, #c2a38b, #6e6b9b 50%, #273447);
+      .ba-card.after .ba-tag {
+        background: rgba(124,240,194,0.14);
+        color: var(--accent);
       }
-
-      .card-body {
-        padding: 10px;
+      .ba-card h3 {
+        margin: 0 0 14px;
+        font-size: 20px; font-weight: 650;
       }
-
-      .line {
-        height: 8px;
-        border-radius: 99px;
-        background: #e3e9ef;
-        margin-bottom: 8px;
+      .ba-card ul {
+        margin: 0; padding: 0; list-style: none;
+        display: grid; gap: 10px;
       }
-
-      .line.short {
-        width: 68%;
+      .ba-card li {
+        display: flex; align-items: flex-start; gap: 10px;
+        color: var(--ink-dim); font-size: 15px; line-height: 1.5;
       }
-
-      .tag-row {
-        display: flex;
-        gap: 6px;
+      .ba-card li::before {
+        content: "";
+        width: 6px; height: 6px; border-radius: 50%;
+        margin-top: 9px; flex: none;
+        background: var(--rose);
       }
+      .ba-card.after li::before { background: var(--accent); }
 
-      .tag-row i {
-        width: 42px;
-        height: 18px;
-        border-radius: 99px;
-        background: #edf1f5;
-      }
-
-      .metrics {
-        width: min(1160px, calc(100% - 40px));
-        margin: 8px auto 0;
+      /* WHO */
+      .who {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 14px;
       }
-
-      .metric {
-        padding: 18px;
-        border-top: 1px solid #d8e0e8;
+      .who-card {
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
       }
-
-      .metric strong {
-        display: block;
-        margin-bottom: 5px;
-        font-size: 21px;
+      .who-card h3 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        font-weight: 650;
       }
-
-      .metric span {
-        color: var(--muted);
-        line-height: 1.45;
-      }
-
-      .section {
-        width: min(1160px, calc(100% - 40px));
-        margin: 76px auto 0;
-        display: grid;
-        grid-template-columns: 0.8fr 1.2fr;
-        gap: 36px;
-        align-items: start;
-      }
-
-      .section h2 {
+      .who-card p {
         margin: 0;
-        font-size: 34px;
-        line-height: 1.08;
-        font-weight: 700;
-      }
-
-      .features {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-      }
-
-      .feature {
-        padding: 16px;
-        border: 1px solid #d8e0e8;
-        border-radius: 8px;
-        background: #ffffff;
-      }
-
-      .feature h3 {
-        margin: 0 0 8px;
-        font-size: 16px;
-      }
-
-      .feature p {
-        margin: 0;
-        color: var(--muted);
-        line-height: 1.5;
-      }
-
-      .footer {
-        width: min(1160px, calc(100% - 40px));
-        margin: 80px auto 0;
-        padding: 30px 0 42px;
-        border-top: 1px solid #d8e0e8;
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        color: var(--muted);
+        color: var(--ink-dim);
         font-size: 14px;
+        line-height: 1.55;
       }
 
-      @media (max-width: 880px) {
-        .nav-links {
-          display: none;
-        }
-
-        .hero,
-        .section {
-          grid-template-columns: 1fr;
-        }
-
-        .hero {
-          padding-top: 28px;
-        }
-
-        .product-shot {
-          min-height: 460px;
-        }
-
-        .app-body {
-          grid-template-columns: 1fr;
-        }
-
-        .sidebar {
-          display: none;
-        }
-
-        .metrics,
-        .features {
-          grid-template-columns: 1fr;
-        }
-
-        .signup {
-          grid-template-columns: 1fr;
-        }
-
-        .button {
-          width: 100%;
-        }
-
-        .footer {
-          flex-direction: column;
-        }
+      /* FINAL CTA */
+      .cta-band {
+        margin-top: 96px;
+        padding: 48px 32px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background:
+          radial-gradient(600px 200px at 50% 0%, rgba(124, 240, 194, 0.15), transparent 60%),
+          var(--panel);
+        text-align: center;
+      }
+      .cta-band h2 {
+        margin: 0 0 10px;
+        font-size: clamp(26px, 3vw, 36px);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .cta-band p {
+        margin: 0 auto 22px;
+        max-width: 560px;
+        color: var(--ink-dim);
+        font-size: 16px; line-height: 1.6;
+      }
+      .cta-band .signup {
+        margin: 0 auto;
       }
 
+      /* FOOTER */
+      .footer {
+        margin-top: 64px;
+        padding: 28px 0 40px;
+        border-top: 1px solid var(--line-soft);
+        display: flex; flex-wrap: wrap;
+        justify-content: space-between; gap: 16px;
+        color: var(--muted); font-size: 13px;
+      }
+      .footer a { color: var(--ink-dim); text-decoration: none; }
+      .footer a:hover { color: var(--ink); }
+
+      /* RESPONSIVE */
+      @media (max-width: 980px) {
+        .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 32px; }
+        .nav-links { display: none; }
+        .pipeline { grid-template-columns: 1fr; }
+        .arrow { transform: rotate(90deg); }
+        .stage { min-height: auto; }
+        .features { grid-template-columns: repeat(2, 1fr); }
+        .steps, .who { grid-template-columns: 1fr; }
+        .ba { grid-template-columns: 1fr; }
+      }
       @media (max-width: 560px) {
-        .grid {
-          grid-template-columns: 1fr;
-        }
-
-        .card:nth-child(n + 3) {
-          display: none;
-        }
-
-        .toolbar {
-          align-items: flex-start;
-          flex-direction: column;
-        }
-
-        .progress {
-          width: 100%;
-        }
+        .signup { grid-template-columns: 1fr; }
+        .button { width: 100%; }
+        .features { grid-template-columns: 1fr; }
+        h1 { font-size: 42px; }
       }
     </style>
   </head>
   <body>
-    <main class="page">
-      <nav class="nav" aria-label="Primary">
-        <div class="brand">
-          <span class="mark" aria-hidden="true">AC</span>
-          <span>AI Catalog Creator</span>
-        </div>
-        <div class="nav-links">
-          <a href="#workflow" data-track="nav_workflow">Workflow</a>
-          <a href="#product" data-track="nav_product">Product</a>
-          <a href="#signup-form" data-track="nav_contact">Contact</a>
-        </div>
-      </nav>
+    <main>
+      <div class="container">
+        <nav class="nav" aria-label="Primary">
+          <div class="brand">
+            <span class="mark" aria-hidden="true">CC</span>
+            <span>Catalog Creator</span>
+          </div>
+          <div class="nav-links">
+            <a href="#how" data-track="nav_how">How it works</a>
+            <a href="#features" data-track="nav_features">Features</a>
+            <a href="#who" data-track="nav_who">Who it's for</a>
+            <a class="nav-cta" href="#signup-form" data-track="nav_signup">Get early access</a>
+          </div>
+        </nav>
 
-      <section class="hero">
-        <div>
-          <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Coming soon for creative sellers</span>
-          <h1>AI Catalog Creator</h1>
-          <p class="lead">
-            Turn folders of images and 3D assets into product titles, descriptions, tags, prices, and
-            Shopify-ready exports without hand-writing every listing.
-          </p>
+        <section class="hero">
+          <div>
+            <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Now in private beta</span>
+            <h1>
+              Drop a folder.<br />
+              Get a <span class="grad">Shopify-ready catalog.</span>
+            </h1>
+            <p class="lead">
+              Catalog Creator is the <b>asset management tool for creatives</b>. Point it at a folder of
+              images, 3D models, or video — it auto-tags, captions, keywords, and summarizes every file,
+              then exports a clean CSV ready to drop into Shopify.
+            </p>
 
-          <form class="signup" id="signup-form" data-signup-endpoint="">
-            <label class="sr-only" for="email" hidden>Email address</label>
-            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
-            <button class="button" type="submit">Join the early list</button>
+            <form class="signup" id="signup-form" data-signup-endpoint="">
+              <label class="sr-only" for="email">Email address</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="you@studio.com" required />
+              <button class="button" type="submit">Get early access</button>
+            </form>
+            <div class="status" id="signup-status" role="status" aria-live="polite"></div>
+            <p class="micro">No spam. One email when the beta opens — unsubscribe with one click.</p>
+
+            <div class="proof" aria-label="Supported workflows">
+              <span>JPG · PNG · WEBP</span>
+              <span>GLB · FBX · OBJ</span>
+              <span>MP4 · MOV</span>
+              <span>Shopify CSV export</span>
+              <span>Local or cloud AI</span>
+            </div>
+          </div>
+
+          <div class="demo" aria-label="Catalog Creator pipeline preview">
+            <div class="demo-bar">
+              <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+              <span class="pill"><span class="pulse" aria-hidden="true"></span> Auto-cataloging 24 files</span>
+            </div>
+            <div class="pipeline">
+              <div class="stage">
+                <h4>1. Input</h4>
+                <div class="sub">/Fantasy_Props/</div>
+                <div class="folder" aria-hidden="true">
+                  <div class="tile t1"><span class="ext">JPG</span></div>
+                  <div class="tile t2"><span class="ext">GLB</span></div>
+                  <div class="tile t3"><span class="ext">PNG</span></div>
+                  <div class="tile t4"><span class="ext">FBX</span></div>
+                  <div class="tile t5"><span class="ext">MP4</span></div>
+                  <div class="tile t6"><span class="ext">OBJ</span></div>
+                </div>
+              </div>
+              <div class="arrow" aria-hidden="true">→</div>
+              <div class="stage">
+                <h4>2. AI Enrichment</h4>
+                <div class="sub">vision · captioning · tagging</div>
+                <div class="ai-card">
+                  <div class="ai-row">
+                    <span class="check">✓</span>
+                    <span class="label">Auto-tagging</span>
+                    <span class="meta">142 tags</span>
+                  </div>
+                  <div class="ai-row">
+                    <span class="check">✓</span>
+                    <span class="label">Captioning</span>
+                    <span class="meta">24 of 24</span>
+                  </div>
+                  <div class="ai-row">
+                    <span class="check">✓</span>
+                    <span class="label">Keywords + SEO</span>
+                    <span class="meta">primary + long-tail</span>
+                  </div>
+                  <div class="ai-row pending">
+                    <span class="check">·</span>
+                    <span class="label">Summaries</span>
+                    <span class="meta">in progress</span>
+                  </div>
+                  <div class="progress-mini" aria-hidden="true"><b></b></div>
+                </div>
+              </div>
+              <div class="arrow" aria-hidden="true">→</div>
+              <div class="stage">
+                <h4>3. Output</h4>
+                <div class="sub">shopify_products.csv</div>
+                <div class="csv">
+                  <div class="csv-head">
+                    <span>Title</span>
+                    <span>Price</span>
+                    <span>Tags</span>
+                  </div>
+                  <div class="csv-row">
+                    <span>Ornate Brass Lantern</span>
+                    <span class="price">$24.00</span>
+                    <span class="tag">prop, fantasy, brass</span>
+                  </div>
+                  <div class="csv-row">
+                    <span>Weathered Iron Helm</span>
+                    <span class="price">$38.00</span>
+                    <span class="tag">armor, medieval, iron</span>
+                  </div>
+                  <div class="csv-row">
+                    <span>Carved Oak Chest 3D</span>
+                    <span class="price">$52.00</span>
+                    <span class="tag">3d, glb, fantasy</span>
+                  </div>
+                  <div class="csv-row">
+                    <span>Runed Crystal Shard</span>
+                    <span class="price">$18.00</span>
+                    <span class="tag">vfx, crystal, glow</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="demo-foot">
+              <span>24 files → <strong>24 enriched listings</strong></span>
+              <span>Ready to upload</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="logos" aria-label="Works with">
+          <b>Works with</b>
+          <span>Shopify</span>
+          <span>Etsy</span>
+          <span>Blender</span>
+          <span>OpenAI</span>
+          <span>Anthropic</span>
+          <span>Ollama</span>
+          <span>OpenRouter</span>
+        </div>
+
+        <!-- HOW IT WORKS -->
+        <section class="section" id="how">
+          <div class="section-head">
+            <div class="kicker">How it works</div>
+            <h2>Three steps from folder to storefront</h2>
+            <p>Skip the spreadsheet. Skip writing 200 product descriptions. Catalog Creator does the
+              repetitive part so you can ship listings the same day you shoot them.</p>
+          </div>
+          <div class="steps">
+            <article class="step">
+              <span class="num">1</span>
+              <h3>Drop a folder</h3>
+              <p>Point Catalog Creator at any folder of images, 3D models, or video. Nested folders,
+                duplicates, mixed formats — it figures it out.</p>
+            </article>
+            <article class="step">
+              <span class="num">2</span>
+              <h3>Let AI catalog it</h3>
+              <p>Each file gets a title, a written description, a one-line summary, SEO keywords, alt-text
+                captions, and a tag set — generated from the actual media.</p>
+            </article>
+            <article class="step">
+              <span class="num">3</span>
+              <h3>Export your CSV</h3>
+              <p>Download a Shopify-ready CSV with all the columns mapped. Upload, hit publish, and your
+                store is live.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- FEATURES -->
+        <section class="section" id="features">
+          <div class="section-head">
+            <div class="kicker">Features</div>
+            <h2>Everything a creative shop needs to list, faster</h2>
+            <p>Built for creators sitting on hundreds of unlisted assets, not for enterprise PIM teams.</p>
+          </div>
+          <div class="features">
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/></svg>
+              </div>
+              <h3>Auto-tagging</h3>
+              <p>Visual tags pulled from the actual image or 3D model — no keyword spreadsheet.</p>
+            </article>
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h16"/></svg>
+              </div>
+              <h3>Smart captions</h3>
+              <p>Per-file alt text and short captions that read like a human wrote them, not a model.</p>
+            </article>
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+              </div>
+              <h3>SEO keywords</h3>
+              <p>Primary and long-tail keywords per listing so products are findable on day one.</p>
+            </article>
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+              </div>
+              <h3>Summaries</h3>
+              <p>One-liners for cards, longer descriptions for product pages — both generated together.</p>
+            </article>
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+              </div>
+              <h3>3D-aware</h3>
+              <p>Renders turntables of GLB/FBX/OBJ files through Blender, then describes them from every angle.</p>
+            </article>
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </div>
+              <h3>Shopify CSV</h3>
+              <p>Exports with the exact column names Shopify expects. Upload directly — no remapping.</p>
+            </article>
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </div>
+              <h3>Local or cloud AI</h3>
+              <p>Run locally with Ollama / Nemotron for private assets, or use OpenAI, Anthropic, OpenRouter.</p>
+            </article>
+            <article class="feature">
+              <div class="icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg>
+              </div>
+              <h3>Batch + resumable</h3>
+              <p>Skip already-cataloged files, requeue rejects, and run thousands of assets without babysitting.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- BEFORE / AFTER -->
+        <section class="section">
+          <div class="section-head">
+            <div class="kicker">Before · After</div>
+            <h2>From a folder of "stuff" to a shippable storefront</h2>
+            <p>Stop letting unlisted assets sit on your hard drive losing money.</p>
+          </div>
+          <div class="ba">
+            <div class="ba-card">
+              <span class="ba-tag">Before</span>
+              <h3>The old way</h3>
+              <ul>
+                <li>Rename 200 files by hand so they don't read "IMG_4392.jpg"</li>
+                <li>Write a title and description for every single listing</li>
+                <li>Guess at tags and SEO keywords from scratch</li>
+                <li>Manually format a Shopify CSV and pray the import works</li>
+                <li>Half the catalog stays unlisted for months</li>
+              </ul>
+            </div>
+            <div class="ba-card after">
+              <span class="ba-tag">After</span>
+              <h3>With Catalog Creator</h3>
+              <ul>
+                <li>Drop the folder, walk away, come back to enriched listings</li>
+                <li>Titles, descriptions, captions, tags — written from the media itself</li>
+                <li>SEO keywords already attached to each product</li>
+                <li>One-click Shopify CSV export, mapped to the right columns</li>
+                <li>Whole catalog live the same week you shot it</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- WHO IT'S FOR -->
+        <section class="section" id="who">
+          <div class="section-head">
+            <div class="kicker">Who it's for</div>
+            <h2>Built for creatives who'd rather make than list</h2>
+            <p>If you sell what you make and listing is the bottleneck — this is for you.</p>
+          </div>
+          <div class="who">
+            <article class="who-card">
+              <h3>3D artists & asset shops</h3>
+              <p>Selling GLB, FBX, OBJ on your Shopify store or marketplaces. Render previews and write
+                descriptions in one pass.</p>
+            </article>
+            <article class="who-card">
+              <h3>Photographers & print sellers</h3>
+              <p>Hundreds of shots, all of them sellable, none of them listed. Catalog the archive once
+                and keep up with new shoots automatically.</p>
+            </article>
+            <article class="who-card">
+              <h3>Game / VFX studios</h3>
+              <p>Productize internal asset libraries. Catalog props, textures, and motion files for
+                external sale without pulling artists off real work.</p>
+            </article>
+            <article class="who-card">
+              <h3>Print-on-demand sellers</h3>
+              <p>Generate listing copy for every design variant — colorways, sizes, formats — without
+                copy-pasting templates.</p>
+            </article>
+            <article class="who-card">
+              <h3>Etsy / Shopify sellers</h3>
+              <p>Bring your backlog of product photos. Walk out with a CSV you can upload to your store
+                this afternoon.</p>
+            </article>
+            <article class="who-card">
+              <h3>Agencies & freelancers</h3>
+              <p>Catalog a client's archive in days, not months. Charge for the outcome, not the data
+                entry.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- FINAL CTA -->
+        <section class="cta-band">
+          <h2>Get early access to Catalog Creator</h2>
+          <p>Private beta is opening to a small batch of creative sellers. Drop your email — we'll send
+            an invite, a setup guide, and the first build.</p>
+          <form class="signup" id="signup-form-bottom" data-signup-endpoint="">
+            <label class="sr-only" for="email-bottom">Email address</label>
+            <input id="email-bottom" name="email" type="email" autocomplete="email" placeholder="you@studio.com" required />
+            <button class="button" type="submit">Request invite</button>
           </form>
-          <div class="status" id="signup-status" role="status" aria-live="polite"></div>
+          <div class="status" id="signup-status-bottom" role="status" aria-live="polite"></div>
+        </section>
 
-          <div class="proof" aria-label="Product highlights">
-            <span>Images and 3D assets</span>
-            <span>Local or hosted AI models</span>
-            <span>Shopify CSV export</span>
-          </div>
-        </div>
-
-        <div class="product-shot" aria-label="AI Catalog Creator interface preview">
-          <div class="app-topbar">
-            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
-            <span class="pill">Auto-cataloging 72%</span>
-          </div>
-          <div class="app-body">
-            <aside class="sidebar" aria-hidden="true">
-              <div class="side-item"></div>
-              <div class="side-item"></div>
-              <div class="side-item"></div>
-              <div class="side-item"></div>
-            </aside>
-            <section class="workspace">
-              <div class="toolbar">
-                <h2>Fantasy Props Catalog</h2>
-                <div class="progress" aria-hidden="true"><b></b></div>
-              </div>
-              <div class="grid">
-                <article class="card">
-                  <div class="thumb"></div>
-                  <div class="card-body">
-                    <div class="line"></div>
-                    <div class="line short"></div>
-                    <div class="tag-row"><i></i><i></i><i></i></div>
-                  </div>
-                </article>
-                <article class="card">
-                  <div class="thumb"></div>
-                  <div class="card-body">
-                    <div class="line"></div>
-                    <div class="line short"></div>
-                    <div class="tag-row"><i></i><i></i><i></i></div>
-                  </div>
-                </article>
-                <article class="card">
-                  <div class="thumb"></div>
-                  <div class="card-body">
-                    <div class="line"></div>
-                    <div class="line short"></div>
-                    <div class="tag-row"><i></i><i></i><i></i></div>
-                  </div>
-                </article>
-              </div>
-            </section>
-          </div>
-        </div>
-      </section>
-
-      <section class="metrics" aria-label="Launch validation goals">
-        <div class="metric">
-          <strong>1 folder in</strong>
-          <span>Scan product images, JPGs, PNGs, GLB, FBX, OBJ, and more.</span>
-        </div>
-        <div class="metric">
-          <strong>Listings out</strong>
-          <span>Generate editable catalog fields instead of loose AI text.</span>
-        </div>
-        <div class="metric">
-          <strong>Export ready</strong>
-          <span>Ship clean CSVs for Shopify and marketplace workflows.</span>
-        </div>
-      </section>
-
-      <section class="section" id="workflow">
-        <h2>Built for sellers with too many assets and too little listing time.</h2>
-        <div class="features">
-          <article class="feature">
-            <h3>Batch enrichment</h3>
-            <p>Process new files, skip completed items, and keep imperfect rows queued for review.</p>
-          </article>
-          <article class="feature">
-            <h3>3D-aware cataloging</h3>
-            <p>Render turntables through Blender, then describe the model from multiple angles.</p>
-          </article>
-          <article class="feature">
-            <h3>Provider choice</h3>
-            <p>Use OpenRouter, OpenAI, Anthropic, NVIDIA, Ollama, or a local Nemotron endpoint.</p>
-          </article>
-          <article class="feature">
-            <h3>Marketplace exports</h3>
-            <p>Start with Shopify CSV, then expand into Etsy, WooCommerce, Amazon, and stock marketplaces.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section" id="product">
-        <h2>A desktop tool first, with a subscription path later.</h2>
-        <div class="features">
-          <article class="feature">
-            <h3>Tool sale</h3>
-            <p>One-time desktop license for studios, artists, and shop owners who bring their own AI keys.</p>
-          </article>
-          <article class="feature">
-            <h3>Hosted subscription</h3>
-            <p>Monthly plan with cloud queues, team review, managed models, and export integrations.</p>
-          </article>
-          <article class="feature">
-            <h3>Platform add-on</h3>
-            <p>Shopify app or marketplace extension that enriches draft products inside existing workflows.</p>
-          </article>
-          <article class="feature">
-            <h3>Agency workflow</h3>
-            <p>Batch cataloging service for shops sitting on hundreds or thousands of unlisted assets.</p>
-          </article>
-        </div>
-      </section>
-
-      <footer class="footer">
-        <span>&copy; <span id="year"></span> AI Catalog Creator</span>
-        <span>Early access, product validation, and marketplace workflow research.</span>
-      </footer>
+        <footer class="footer">
+          <span>&copy; <span id="year"></span> Catalog Creator. Built for creatives.</span>
+          <span>
+            <a href="#how">How it works</a> · <a href="#features">Features</a> · <a href="#signup-form">Early access</a>
+          </span>
+        </footer>
+      </div>
     </main>
 
     <script>
@@ -669,19 +990,22 @@
         if (typeof window.plausible === "function") {
           window.plausible(eventName, { props: properties });
         }
-        const events = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || "[]");
-        events.push(payload);
-        localStorage.setItem(ANALYTICS_KEY, JSON.stringify(events.slice(-250)));
+        try {
+          const events = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || "[]");
+          events.push(payload);
+          localStorage.setItem(ANALYTICS_KEY, JSON.stringify(events.slice(-250)));
+        } catch (_) {}
       }
 
       function getStoredLeads() {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+        catch (_) { return []; }
       }
 
-      function storeLead(email) {
+      function storeLead(email, source) {
         const leads = getStoredLeads();
         if (!leads.some((lead) => lead.email === email)) {
-          leads.push({ email, source: "coming-soon", createdAt: new Date().toISOString() });
+          leads.push({ email, source: source || "coming-soon", createdAt: new Date().toISOString() });
           localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
         }
       }
@@ -692,7 +1016,7 @@
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, source: "coming-soon", page: location.href }),
+          body: JSON.stringify({ email, source: form.id || "coming-soon", page: location.href }),
         });
         if (!response.ok) throw new Error("Signup endpoint rejected the request.");
         return { storedOnly: false };
@@ -705,30 +1029,36 @@
         item.addEventListener("click", () => track(item.dataset.track));
       });
 
-      document.getElementById("signup-form").addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const input = document.getElementById("email");
-        const status = document.getElementById("signup-status");
-        const email = input.value.trim().toLowerCase();
-        if (!email) return;
+      function wireForm(formId, inputId, statusId) {
+        const form = document.getElementById(formId);
+        if (!form) return;
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          const input = document.getElementById(inputId);
+          const status = document.getElementById(statusId);
+          const email = input.value.trim().toLowerCase();
+          if (!email) return;
 
-        status.textContent = "Adding you to the early list...";
-        track("signup_submit", { hasEndpoint: Boolean(form.dataset.signupEndpoint) });
+          status.textContent = "Adding you to the early list…";
+          track("signup_submit", { form: formId, hasEndpoint: Boolean(form.dataset.signupEndpoint) });
 
-        try {
-          storeLead(email);
-          const result = await submitLead(form, email);
-          status.textContent = result.storedOnly
-            ? "You're on the local preview list. Connect a signup endpoint before launch."
-            : "You're on the list. We'll send the first launch notes soon.";
-          form.reset();
-          track("signup_success", { storedOnly: result.storedOnly });
-        } catch (error) {
-          status.textContent = "You're saved locally, but the signup service did not respond.";
-          track("signup_error", { message: error.message });
-        }
-      });
+          try {
+            storeLead(email, formId);
+            const result = await submitLead(form, email);
+            status.textContent = result.storedOnly
+              ? "You're on the local preview list. Connect a signup endpoint before launch."
+              : "You're on the list. We'll send the first invite soon.";
+            form.reset();
+            track("signup_success", { form: formId, storedOnly: result.storedOnly });
+          } catch (error) {
+            status.textContent = "You're saved locally, but the signup service did not respond.";
+            track("signup_error", { form: formId, message: error.message });
+          }
+        });
+      }
+
+      wireForm("signup-form", "email", "signup-status");
+      wireForm("signup-form-bottom", "email-bottom", "signup-status-bottom");
     </script>
   </body>
 </html>
