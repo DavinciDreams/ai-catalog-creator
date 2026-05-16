@@ -59,6 +59,8 @@ interface RawCatalogJson {
   product_type?: unknown;
 }
 
+type PreparedImage = { buffer: Buffer; mimeType: string; thumbnailPath: string | null };
+
 function asString(v: unknown, fallback = ''): string {
   return typeof v === 'string' ? v : fallback;
 }
@@ -133,7 +135,7 @@ async function prepareImagesForAsset(
   thumbnailRoot: string,
   blenderScriptPath: string,
   format: 'png' | 'jpeg' = 'png',
-): Promise<Array<{ buffer: Buffer; mimeType: string; thumbnailPath: string | null }>> {
+): Promise<PreparedImage[]> {
   if (asset.kind === 'image') {
     const { buffer, mimeType } =
       format === 'png'
@@ -169,6 +171,21 @@ async function prepareImagesForAsset(
   throw new Error(`Asset kind "${asset.kind}" is not supported in v1.`);
 }
 
+function buildVisionRequest(asset: Asset, images: PreparedImage[]): VisionRequest {
+  return {
+    images: images.map((i) => ({ data: i.buffer, mimeType: i.mimeType })),
+    systemPrompt: CATALOG_SYSTEM_PROMPT,
+    userPrompt: buildUserPrompt({
+      filename: asset.filename,
+      kind: asset.kind === 'image' || asset.kind === 'model3d' ? asset.kind : 'image',
+      multiAngle: images.length > 1,
+    }),
+    jsonSchema: {},
+    maxTokens: 1500,
+    temperature: 0.3,
+  };
+}
+
 export async function enrichOne(deps: EnrichmentDeps, assetId: string): Promise<CatalogEntry> {
   const asset = assetQueries.getById(deps.db, assetId);
   if (!asset) throw new Error(`Asset ${assetId} not found`);
@@ -183,7 +200,7 @@ export async function enrichOne(deps: EnrichmentDeps, assetId: string): Promise<
     total: 1,
   });
 
-  let images: Array<{ buffer: Buffer; mimeType: string; thumbnailPath: string | null }>;
+  let images: PreparedImage[];
   try {
     images = await prepareImagesForAsset(asset, deps.thumbnailRoot, deps.blenderScriptPath);
   } catch (e) {
@@ -205,40 +222,28 @@ export async function enrichOne(deps: EnrichmentDeps, assetId: string): Promise<
     total: 1,
   });
 
-  const req: VisionRequest = {
-    images: images.map((i) => ({ data: i.buffer, mimeType: i.mimeType })),
-    systemPrompt: CATALOG_SYSTEM_PROMPT,
-    userPrompt: buildUserPrompt({
-      filename: asset.filename,
-      kind: asset.kind === 'image' || asset.kind === 'model3d' ? asset.kind : 'image',
-      multiAngle: images.length > 1,
-    }),
-    jsonSchema: {},
-    maxTokens: 1500,
-    temperature: 0.3,
-  };
+  const req = buildVisionRequest(asset, images);
 
   let response;
   try {
     response = await deps.provider.enrichImage(deps.model, req);
   } catch (e) {
-    const message = (e as Error).message;
-    if (asset.kind === 'image' && /jpeg|jpg|png|image|media|format|mime/i.test(message)) {
+    const firstMessage = (e as Error).message;
+    if (asset.kind === 'image') {
       try {
         images = await prepareImagesForAsset(asset, deps.thumbnailRoot, deps.blenderScriptPath, 'jpeg');
         if (images[0]?.thumbnailPath) {
           assetQueries.updateThumbnail(deps.db, asset.id, images[0].thumbnailPath);
         }
-        response = await deps.provider.enrichImage(deps.model, {
-          ...req,
-          images: images.map((i) => ({ data: i.buffer, mimeType: i.mimeType })),
-        });
+        response = await deps.provider.enrichImage(deps.model, buildVisionRequest(asset, images));
       } catch (retryError) {
-        assetQueries.updateStatus(deps.db, asset.id, 'error', (retryError as Error).message);
-        throw retryError;
+        const retryMessage = (retryError as Error).message;
+        const message = `Image enrichment failed after PNG and JPEG attempts. PNG error: ${firstMessage}. JPEG error: ${retryMessage}`;
+        assetQueries.updateStatus(deps.db, asset.id, 'error', message);
+        throw new Error(message);
       }
     } else {
-      assetQueries.updateStatus(deps.db, asset.id, 'error', message);
+      assetQueries.updateStatus(deps.db, asset.id, 'error', firstMessage);
       throw e;
     }
   }
