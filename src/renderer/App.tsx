@@ -13,6 +13,8 @@ import { ProvidersModal } from './components/ProvidersModal';
 import { ExportModal } from './components/ExportModal';
 import { Toolbar } from './components/Toolbar';
 
+type AssetFilter = 'all' | 'processed' | 'not-processed';
+
 export function App(): JSX.Element {
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
@@ -25,6 +27,7 @@ export function App(): JSX.Element {
   const [showExport, setShowExport] = useState(false);
   const [providerRefreshToken, setProviderRefreshToken] = useState(0);
   const [catalogCreateStatus, setCatalogCreateStatus] = useState<string | null>(null);
+  const [assetFilter, setAssetFilter] = useState<AssetFilter>('all');
   const [pendingCatalog, setPendingCatalog] = useState<{
     folder: string;
     defaultName: string;
@@ -165,6 +168,19 @@ export function App(): JSX.Element {
     [assets, selectedAssetId],
   );
 
+  const filteredAssets = useMemo(() => {
+    if (assetFilter === 'processed') {
+      return assets.filter((asset) => asset.status === 'ready');
+    }
+    if (assetFilter === 'not-processed') {
+      return assets.filter((asset) => asset.status !== 'ready');
+    }
+    return assets;
+  }, [assetFilter, assets]);
+
+  const processedCount = assets.filter((asset) => asset.status === 'ready').length;
+  const notProcessedCount = assets.length - processedCount;
+
   return (
     <div className="app">
       <div className="titlebar">
@@ -222,8 +238,30 @@ export function App(): JSX.Element {
               />
               <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="asset-filter-bar">
+                    <div className="segmented-control" aria-label="Asset filter">
+                      <button
+                        className={assetFilter === 'all' ? 'active' : ''}
+                        onClick={() => setAssetFilter('all')}
+                      >
+                        All ({assets.length})
+                      </button>
+                      <button
+                        className={assetFilter === 'processed' ? 'active' : ''}
+                        onClick={() => setAssetFilter('processed')}
+                      >
+                        Processed ({processedCount})
+                      </button>
+                      <button
+                        className={assetFilter === 'not-processed' ? 'active' : ''}
+                        onClick={() => setAssetFilter('not-processed')}
+                      >
+                        Not processed ({notProcessedCount})
+                      </button>
+                    </div>
+                  </div>
                   <AssetGrid
-                    assets={assets}
+                    assets={filteredAssets}
                     selectedId={selectedAssetId}
                     onSelect={setSelectedAssetId}
                   />
