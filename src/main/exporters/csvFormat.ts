@@ -1,7 +1,34 @@
 import fs from 'node:fs';
 
+const MOJIBAKE_REPLACEMENTS: Array<[RegExp, string]> = [
+  [/â€™/g, "'"],
+  [/â€˜/g, "'"],
+  [/â€œ/g, '"'],
+  [/â€�/g, '"'],
+  [/â€/g, '"'],
+  [/â€"/g, '-'],
+  [/â€“/g, '-'],
+  [/â€”/g, '-'],
+  [/â€‘/g, '-'],
+  [/â€\u0091/g, '-'],
+  [/â€¦/g, '...'],
+  [/â€¢/g, '-'],
+  [/Â®/g, '(R)'],
+  [/Â©/g, '(C)'],
+  [/Â°/g, ' degrees'],
+  [/Â·/g, '-'],
+  [/Â /g, ' '],
+];
+
+export function cleanExportText(value: string): string {
+  return MOJIBAKE_REPLACEMENTS.reduce(
+    (text, [pattern, replacement]) => text.replace(pattern, replacement),
+    value,
+  );
+}
+
 function normalizeCellText(value: string): string {
-  return value
+  return cleanExportText(value)
     .normalize('NFC')
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')

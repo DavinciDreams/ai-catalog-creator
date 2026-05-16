@@ -1,6 +1,6 @@
 import path from 'node:path';
 import type { ExportRow } from './csv';
-import { writeCsvFile } from './csvFormat';
+import { cleanExportText, writeCsvFile } from './csvFormat';
 
 const SHOPIFY_HEADERS = [
   'Handle',
@@ -35,7 +35,7 @@ const SHOPIFY_HEADERS = [
 
 function paragraphHtml(text: string): string {
   if (!text) return '';
-  const escaped = text
+  const escaped = cleanExportText(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
