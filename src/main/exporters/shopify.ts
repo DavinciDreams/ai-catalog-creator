@@ -1,4 +1,3 @@
-import path from 'node:path';
 import type { ExportRow } from './csv';
 import { cleanExportText, writeCsvFile } from './csvFormat';
 
@@ -51,7 +50,6 @@ export function exportShopifyCsv(rows: ExportRow[], outPath: string): string {
     const e = r.entry;
     if (!e) continue;
     const sku = `${e.handle || 'sku'}-${r.asset.id.slice(0, 8)}`;
-    const imageSrc = r.asset.thumbnailPath ? path.basename(r.asset.thumbnailPath) : '';
     const cells: (string | number | null)[] = [
       e.handle,
       e.title,
@@ -74,8 +72,8 @@ export function exportShopifyCsv(rows: ExportRow[], outPath: string): string {
       'TRUE',
       'TRUE',
       '',
-      imageSrc,
-      '1',
+      '',
+      '',
       e.shortDescription || e.title,
       'FALSE',
       e.title,
