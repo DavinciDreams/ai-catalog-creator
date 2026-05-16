@@ -191,11 +191,15 @@ textarea {
   text-overflow: ellipsis;
 }
 
+.toolbar-wrap {
+  margin-bottom: 16px;
+}
+
 .toolbar {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
 }
 
@@ -204,6 +208,49 @@ textarea {
 .toolbar .status {
   color: var(--text-dim);
   font-size: 12px;
+}
+
+.progress-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(220px, 1fr));
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.progress-item {
+  min-width: 0;
+}
+
+.progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.progress-heading span {
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.progress-heading strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.progress-detail {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .grid {

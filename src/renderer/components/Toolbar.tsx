@@ -26,6 +26,19 @@ const PROVIDER_LABELS: Record<ProviderId, string> = {
   nvidia: 'NVIDIA NIM',
 };
 
+function percent(done: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round((done / total) * 100)));
+}
+
+function ProgressBar({ value }: { value: number }): JSX.Element {
+  return (
+    <div className="progress-bar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
+      <div style={{ width: `${value}%` }} />
+    </div>
+  );
+}
+
 export function Toolbar({
   project,
   assets,
@@ -53,60 +66,98 @@ export function Toolbar({
 
   const readyCount = assets.filter((a) => a.status === 'ready').length;
   const errorCount = assets.filter((a) => a.status === 'error').length;
+  const discoveredCount = assets.filter((a) => a.status === 'discovered').length;
   const enrichingCount = assets.filter(
     (a) => a.status === 'enriching' || a.status === 'preparing',
   ).length;
+  const catalogedCount = readyCount + errorCount;
+  const scanPercent = scanProgress ? percent(scanProgress.scanned, scanProgress.total) : 100;
+  const catalogPercent = percent(catalogedCount, assets.length);
+  const enrichPercent = enrichProgress ? percent(enrichProgress.completed, enrichProgress.total) : 0;
+  const isScanning = Boolean(scanProgress?.currentFile);
+  const isEnriching = Boolean(
+    enrichProgress && enrichProgress.total > 0 && enrichProgress.completed < enrichProgress.total,
+  );
 
   return (
-    <div className="toolbar">
-      <select
-        value={project.activeProvider}
-        onChange={(e) => {
-          const newProvider = e.target.value as ProviderId;
-          void window.api.providers.listModels(newProvider).then((list) => {
-            const m = list[0] ?? project.activeModel;
-            onSetProvider(newProvider, m);
-          });
-        }}
-      >
-        {providers.map((p) => (
-          <option key={p.id} value={p.id} disabled={!p.enabled}>
-            {PROVIDER_LABELS[p.id]}
-            {!p.enabled ? ' (no key)' : ''}
-          </option>
-        ))}
-      </select>
-      <select
-        value={project.activeModel}
-        onChange={(e) => onSetProvider(project.activeProvider, e.target.value)}
-      >
-        {models.length === 0 && <option>{project.activeModel}</option>}
-        {models.map((m) => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
-      </select>
-      <button className="primary" onClick={onEnrichAll} disabled={enrichingCount > 0}>
-        {enrichingCount > 0 ? `Enriching... ${enrichingCount}` : `Auto-Catalog ${assets.length} assets`}
-      </button>
-      <button onClick={onExport} disabled={readyCount === 0}>
-        Export
-      </button>
-      <div className="spacer" />
-      <div className="status">
-        {scanProgress && scanProgress.currentFile && (
-          <span>Scanning: {scanProgress.scanned}/{scanProgress.total}</span>
-        )}
-        {enrichProgress && enrichProgress.total > 0 && (
-          <span>
-            {' '}Enrich: {enrichProgress.completed}/{enrichProgress.total}
-          </span>
-        )}
-        <span style={{ marginLeft: 8 }}>
-          {assets.length} assets · {readyCount} ready
-          {errorCount > 0 ? ` · ${errorCount} errors` : ''}
-        </span>
+    <div className="toolbar-wrap">
+      <div className="toolbar">
+        <select
+          value={project.activeProvider}
+          onChange={(e) => {
+            const newProvider = e.target.value as ProviderId;
+            void window.api.providers.listModels(newProvider).then((list) => {
+              const m = list[0] ?? project.activeModel;
+              onSetProvider(newProvider, m);
+            });
+          }}
+        >
+          {providers.map((p) => (
+            <option key={p.id} value={p.id} disabled={!p.enabled}>
+              {PROVIDER_LABELS[p.id]}
+              {!p.enabled ? ' (no key)' : ''}
+            </option>
+          ))}
+        </select>
+        <select
+          value={project.activeModel}
+          onChange={(e) => onSetProvider(project.activeProvider, e.target.value)}
+        >
+          {models.length === 0 && <option>{project.activeModel}</option>}
+          {models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+        <button
+          className="primary"
+          onClick={onEnrichAll}
+          disabled={enrichingCount > 0 || assets.length === 0}
+        >
+          {enrichingCount > 0 ? `Enriching... ${enrichingCount}` : `Auto-Catalog ${assets.length} assets`}
+        </button>
+        <button onClick={onExport} disabled={readyCount === 0}>
+          Export
+        </button>
+        <div className="spacer" />
+        <div className="status">
+          {assets.length} assets - {readyCount} ready
+          {errorCount > 0 ? ` - ${errorCount} errors` : ''}
+        </div>
+      </div>
+
+      <div className="progress-panel">
+        <div className="progress-item">
+          <div className="progress-heading">
+            <span>{isScanning ? 'Scanning Assets' : 'Scan Complete'}</span>
+            <strong>
+              {scanProgress
+                ? `${scanProgress.scanned}/${scanProgress.total}`
+                : `${assets.length}/${assets.length}`}
+            </strong>
+          </div>
+          <ProgressBar value={scanPercent} />
+          <div className="progress-detail">
+            {isScanning ? scanProgress?.currentFile : `${assets.length} supported assets found`}
+          </div>
+        </div>
+
+        <div className="progress-item">
+          <div className="progress-heading">
+            <span>{isEnriching ? 'Cataloging Assets' : 'Catalog Progress'}</span>
+            <strong>
+              {isEnriching && enrichProgress
+                ? `${enrichProgress.completed}/${enrichProgress.total}`
+                : `${catalogedCount}/${assets.length}`}
+            </strong>
+          </div>
+          <ProgressBar value={isEnriching ? enrichPercent : catalogPercent} />
+          <div className="progress-detail">
+            {discoveredCount} pending - {readyCount} ready
+            {errorCount > 0 ? ` - ${errorCount} errors` : ''}
+          </div>
+        </div>
       </div>
     </div>
   );
