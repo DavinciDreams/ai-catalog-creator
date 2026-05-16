@@ -81,9 +81,15 @@ module.exports = async function handler(req, res) {
 
   if (!response.ok) {
     const detail = await response.text();
+    let providerMessage = '';
+    try {
+      providerMessage = JSON.parse(detail).message || '';
+    } catch {}
     return json(res, 502, {
       ok: false,
-      error: 'Signup email could not be sent.',
+      error: providerMessage.includes('verify a domain')
+        ? 'Signup email is connected, but the sending domain still needs to be verified.'
+        : 'Signup email could not be sent.',
       detail: detail.slice(0, 500),
     });
   }
