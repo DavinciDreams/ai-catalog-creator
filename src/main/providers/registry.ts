@@ -61,6 +61,18 @@ export const PROVIDER_META: ProviderMeta[] = [
     notes: 'One key, many models. Pay-per-use.',
   },
   {
+    id: 'nemotron',
+    label: 'Nemotron (Mac Studio)',
+    requiresApiKey: false,
+    defaultModels: [
+      'mlx-community/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-mxfp4',
+      'dealignai/Qwen3.6-27B-MXFP4-CRACK-LITE',
+      'Qwen/Qwen2.5-7B-Instruct',
+    ],
+    defaultModel: 'mlx-community/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-mxfp4',
+    notes: 'OpenAI-compatible local endpoint on monumentals-mac-studio.local.',
+  },
+  {
     id: 'nvidia',
     label: 'NVIDIA NIM',
     requiresApiKey: true,
@@ -107,6 +119,14 @@ export function createProvider(id: ProviderId, deps: ProviderRegistryDeps): Visi
           'HTTP-Referer': 'https://github.com/local/ai-catalog-creator',
           'X-Title': 'AI Catalog Creator',
         },
+      });
+    case 'nemotron':
+      return new OpenAICompatibleProvider({
+        id: 'nemotron',
+        baseUrl: process.env.NEMOTRON_BASE_URL ?? 'http://monumentals-mac-studio.local:12345/v1',
+        defaultModel: 'mlx-community/Nemotron-3-Nano-Omni-30B-A3B-Reasoning-mxfp4',
+        getApiKey: () => deps.getApiKey('nemotron'),
+        requiresApiKey: false,
       });
     case 'nvidia':
       return new OpenAICompatibleProvider({

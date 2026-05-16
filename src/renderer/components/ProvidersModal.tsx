@@ -29,6 +29,11 @@ const PROVIDER_INFO: Record<
     notes: 'One key, hundreds of models including Qwen2.5-VL, Gemma, Claude, GPT-4o.',
     requiresKey: true,
   },
+  nemotron: {
+    label: 'Nemotron (Mac Studio)',
+    notes: 'Local OpenAI-compatible server at monumentals-mac-studio.local:12345. No API key needed.',
+    requiresKey: false,
+  },
   nvidia: {
     label: 'NVIDIA NIM',
     notes: 'Hosted Llama 3.2 Vision, Qwen2-VL, Nemotron VL. Get a key at build.nvidia.com.',

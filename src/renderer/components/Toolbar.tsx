@@ -23,6 +23,7 @@ const PROVIDER_LABELS: Record<ProviderId, string> = {
   openai: 'OpenAI',
   anthropic: 'Anthropic',
   openrouter: 'OpenRouter',
+  nemotron: 'Nemotron',
   nvidia: 'NVIDIA NIM',
 };
 

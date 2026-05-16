@@ -51,6 +51,7 @@ export type ProviderId =
   | 'openai'
   | 'anthropic'
   | 'openrouter'
+  | 'nemotron'
   | 'nvidia';
 
 export interface ProviderConfig {

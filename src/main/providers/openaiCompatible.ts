@@ -24,6 +24,7 @@ export interface OpenAICompatibleOptions {
   baseUrl: string;
   defaultModel: string;
   getApiKey: () => string | null;
+  requiresApiKey?: boolean;
   modelsEndpoint?: string;
   authHeader?: (key: string) => Record<string, string>;
   extraHeaders?: Record<string, string>;
@@ -41,12 +42,14 @@ export class OpenAICompatibleProvider implements VisionProvider {
 
   private headers(): Record<string, string> {
     const key = this.opts.getApiKey();
-    if (!key) {
+    if (!key && this.opts.requiresApiKey !== false) {
       throw new ProviderError(this.id, 'API key not configured');
     }
-    const auth = this.opts.authHeader
-      ? this.opts.authHeader(key)
-      : { Authorization: `Bearer ${key}` };
+    const auth = key
+      ? this.opts.authHeader
+        ? this.opts.authHeader(key)
+        : { Authorization: `Bearer ${key}` }
+      : {};
     return {
       'Content-Type': 'application/json',
       ...auth,
