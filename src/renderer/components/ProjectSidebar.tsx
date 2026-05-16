@@ -6,13 +6,20 @@ interface Props {
   activeId: string | null;
   onOpen: (id: string) => void;
   onNew: () => void;
+  isCreating?: boolean;
 }
 
-export function ProjectSidebar({ projects, activeId, onOpen, onNew }: Props): JSX.Element {
+export function ProjectSidebar({
+  projects,
+  activeId,
+  onOpen,
+  onNew,
+  isCreating = false,
+}: Props): JSX.Element {
   return (
     <div className="project-list">
-      <button onClick={onNew} style={{ marginBottom: 8 }}>
-        + New Catalog
+      <button onClick={onNew} disabled={isCreating} style={{ marginBottom: 8 }}>
+        {isCreating ? 'Creating...' : '+ New Catalog'}
       </button>
       {projects.length === 0 && (
         <div style={{ color: 'var(--text-dim)', fontSize: 12, padding: '8px 0' }}>

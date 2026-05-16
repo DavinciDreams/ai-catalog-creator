@@ -24,6 +24,7 @@ export function App(): JSX.Element {
   const [showProviders, setShowProviders] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [providerRefreshToken, setProviderRefreshToken] = useState(0);
+  const [catalogCreateStatus, setCatalogCreateStatus] = useState<string | null>(null);
 
   const refreshProjects = useCallback(async () => {
     const list = await window.api.project.list();
@@ -70,16 +71,37 @@ export function App(): JSX.Element {
   }, [selectedAssetId]);
 
   const handleCreateProject = useCallback(async () => {
-    const folder = await window.api.dialog.pickFolder();
-    if (!folder) return;
-    const parts = folder.split(/[\\/]/).filter(Boolean);
-    const defaultName = parts[parts.length - 1] || 'Untitled Catalog';
-    const name = window.prompt('Catalog name:', defaultName) ?? defaultName;
-    const proj = await window.api.project.create(name, folder);
-    await refreshProjects();
-    setActiveProject(proj);
-    await window.api.scan.start(proj.id);
-    await refreshAssets(proj.id);
+    try {
+      setCatalogCreateStatus('Choose a folder...');
+      const folder = await window.api.dialog.pickFolder();
+      if (!folder) {
+        setCatalogCreateStatus(null);
+        return;
+      }
+      const parts = folder.split(/[\\/]/).filter(Boolean);
+      const defaultName = parts[parts.length - 1] || 'Untitled Catalog';
+      const name = window.prompt('Catalog name:', defaultName);
+      if (name === null) {
+        setCatalogCreateStatus(null);
+        return;
+      }
+      setCatalogCreateStatus('Creating catalog...');
+      const proj = await window.api.project.create(name.trim() || defaultName, folder);
+      await refreshProjects();
+      setActiveProject(proj);
+      setSelectedAssetId(null);
+      setCatalogCreateStatus('Scanning assets...');
+      try {
+        await window.api.scan.start(proj.id);
+      } catch (e) {
+        alert(`Catalog was created, but scanning failed: ${(e as Error).message}`);
+      }
+      await refreshAssets(proj.id);
+    } catch (e) {
+      alert(`Could not create catalog: ${(e as Error).message}`);
+    } finally {
+      setCatalogCreateStatus(null);
+    }
   }, [refreshAssets, refreshProjects]);
 
   const handleOpenProject = useCallback(
@@ -152,7 +174,13 @@ export function App(): JSX.Element {
             activeId={activeProject?.id ?? null}
             onOpen={handleOpenProject}
             onNew={handleCreateProject}
+            isCreating={catalogCreateStatus !== null}
           />
+          {catalogCreateStatus && (
+            <div style={{ color: 'var(--text-dim)', fontSize: 12, marginTop: 8 }}>
+              {catalogCreateStatus}
+            </div>
+          )}
           <h2>Settings</h2>
           <button style={{ width: '100%' }} onClick={() => setShowProviders(true)}>
             AI Providers & API Keys
@@ -164,7 +192,7 @@ export function App(): JSX.Element {
               <h2>No catalog open</h2>
               <p>Create a catalog by selecting a folder of images or 3D assets.</p>
               <button className="primary" onClick={handleCreateProject}>
-                + New Catalog
+                {catalogCreateStatus ?? '+ New Catalog'}
               </button>
             </div>
           ) : (

@@ -83,6 +83,8 @@ function registerIpc(): void {
 
   ipcMain.handle(IPC.dialog.pickFolder, async () => {
     const result = await dialog.showOpenDialog(mainWindow!, {
+      title: 'Choose a folder of catalog assets',
+      buttonLabel: 'Create Catalog',
       properties: ['openDirectory'],
     });
     if (result.canceled || result.filePaths.length === 0) return null;
