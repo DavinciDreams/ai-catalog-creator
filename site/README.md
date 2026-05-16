@@ -8,25 +8,31 @@ Open `site/index.html` in a browser, or serve the folder with any static host.
 
 ## Signup collection
 
-The page stores test signups in browser `localStorage` so the form works during local preview.
-
-Before launch, set a real endpoint on the form:
-
-```html
-<form class="signup" id="signup-form" data-signup-endpoint="https://your-endpoint.example.com/signup">
-```
+The page posts signups to the Vercel function at `/api/signup`. It also stores test signups in browser `localStorage` so local previews do not lose submissions while you are editing.
 
 The endpoint receives:
 
 ```json
 {
   "email": "buyer@example.com",
-  "source": "coming-soon",
+  "source": "signup-form",
   "page": "https://example.com/"
 }
 ```
 
-Good low-friction endpoint options:
+Set these Vercel environment variables before production signups:
+
+```txt
+RESEND_API_KEY=...
+SIGNUP_NOTIFY_TO=leads@catalogcreator.art
+SIGNUP_FROM=Catalog Creator <onboarding@resend.dev>
+```
+
+`SIGNUP_NOTIFY_TO` can be any address on the catch-all forward, such as `leads@catalogcreator.art` or `hello@catalogcreator.art`.
+
+`SIGNUP_FROM` can stay on Resend's starter sender for testing. For branded sending, verify `catalogcreator.art` in Resend and use something like `Catalog Creator <hello@catalogcreator.art>`.
+
+Alternative low-friction endpoint options:
 
 - ConvertKit, Mailchimp, Beehiiv, or Buttondown form endpoint
 - Netlify Forms or Vercel Serverless Function

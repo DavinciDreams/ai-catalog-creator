@@ -664,7 +664,7 @@
               then exports a clean CSV ready to drop into Shopify.
             </p>
 
-            <form class="signup" id="signup-form" data-signup-endpoint="">
+            <form class="signup" id="signup-form" data-signup-endpoint="/api/signup">
               <label class="sr-only" for="email">Email address</label>
               <input id="email" name="email" type="email" autocomplete="email" placeholder="you@studio.com" required />
               <button class="button" type="submit">Get early access</button>
@@ -954,7 +954,7 @@
           <h2>Get early access to Catalog Creator</h2>
           <p>Private beta is opening to a small batch of creative sellers. Drop your email — we'll send
             an invite, a setup guide, and the first build.</p>
-          <form class="signup" id="signup-form-bottom" data-signup-endpoint="">
+          <form class="signup" id="signup-form-bottom" data-signup-endpoint="/api/signup">
             <label class="sr-only" for="email-bottom">Email address</label>
             <input id="email-bottom" name="email" type="email" autocomplete="email" placeholder="you@studio.com" required />
             <button class="button" type="submit">Request invite</button>
@@ -1011,14 +1011,14 @@
       }
 
       async function submitLead(form, email) {
-        const endpoint = form.dataset.signupEndpoint || window.AICC_SIGNUP_ENDPOINT || "";
-        if (!endpoint) return { storedOnly: true };
+        const endpoint = form.dataset.signupEndpoint || window.AICC_SIGNUP_ENDPOINT || "/api/signup";
         const response = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, source: form.id || "coming-soon", page: location.href }),
         });
-        if (!response.ok) throw new Error("Signup endpoint rejected the request.");
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "Signup endpoint rejected the request.");
         return { storedOnly: false };
       }
 
@@ -1045,13 +1045,11 @@
           try {
             storeLead(email, formId);
             const result = await submitLead(form, email);
-            status.textContent = result.storedOnly
-              ? "You're on the local preview list. Connect a signup endpoint before launch."
-              : "You're on the list. We'll send the first invite soon.";
+            status.textContent = "You're on the list. We'll send the first invite soon.";
             form.reset();
             track("signup_success", { form: formId, storedOnly: result.storedOnly });
           } catch (error) {
-            status.textContent = "You're saved locally, but the signup service did not respond.";
+            status.textContent = "Signup email is not configured yet. Please try again soon.";
             track("signup_error", { form: formId, message: error.message });
           }
         });
