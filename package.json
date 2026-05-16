@@ -21,6 +21,7 @@
     "lint:fix": "echo \"lint not configured yet\""
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "better-sqlite3": "^12.10.0",
     "chokidar": "^4.0.1",
     "exceljs": "^4.4.0",
