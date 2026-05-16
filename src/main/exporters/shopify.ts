@@ -1,15 +1,6 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import type { ExportRow } from './csv';
-
-function escapeCell(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  const s = String(v);
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
+import { writeCsvFile } from './csvFormat';
 
 const SHOPIFY_HEADERS = [
   'Handle',
@@ -55,7 +46,7 @@ function paragraphHtml(text: string): string {
 }
 
 export function exportShopifyCsv(rows: ExportRow[], outPath: string): string {
-  const lines = [SHOPIFY_HEADERS.join(',')];
+  const csvRows: unknown[][] = [SHOPIFY_HEADERS];
   for (const r of rows) {
     const e = r.entry;
     if (!e) continue;
@@ -91,8 +82,7 @@ export function exportShopifyCsv(rows: ExportRow[], outPath: string): string {
       e.shortDescription,
       'draft',
     ];
-    lines.push(cells.map(escapeCell).join(','));
+    csvRows.push(cells);
   }
-  fs.writeFileSync(outPath, lines.join('\n'), 'utf8');
-  return outPath;
+  return writeCsvFile(outPath, csvRows);
 }

@@ -1,14 +1,5 @@
-import fs from 'node:fs';
 import type { Asset, CatalogEntry } from '../../shared/types';
-
-function escapeCell(v: unknown): string {
-  if (v === null || v === undefined) return '';
-  const s = String(v);
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
+import { writeCsvFile } from './csvFormat';
 
 export interface ExportRow {
   asset: Asset;
@@ -36,34 +27,29 @@ export function exportGenericCsv(rows: ExportRow[], outPath: string): string {
     'llm_model',
     'thumbnail_path',
   ];
-  const lines = [headers.join(',')];
+  const csvRows: unknown[][] = [headers];
   for (const r of rows) {
     const e = r.entry;
-    lines.push(
-      [
-        r.asset.filename,
-        r.asset.relativePath,
-        r.asset.absolutePath,
-        r.asset.kind,
-        e?.title ?? '',
-        e?.handle ?? '',
-        e?.shortDescription ?? '',
-        e?.longDescription ?? '',
-        e?.category ?? '',
-        e?.subcategory ?? '',
-        e?.productType ?? '',
-        (e?.tags ?? []).join('|'),
-        e ? JSON.stringify(e.attributes) : '',
-        e?.suggestedPrice ?? '',
-        e?.vendor ?? '',
-        e?.llmProvider ?? '',
-        e?.llmModel ?? '',
-        r.asset.thumbnailPath ?? '',
-      ]
-        .map(escapeCell)
-        .join(','),
-    );
+    csvRows.push([
+      r.asset.filename,
+      r.asset.relativePath,
+      r.asset.absolutePath,
+      r.asset.kind,
+      e?.title ?? '',
+      e?.handle ?? '',
+      e?.shortDescription ?? '',
+      e?.longDescription ?? '',
+      e?.category ?? '',
+      e?.subcategory ?? '',
+      e?.productType ?? '',
+      (e?.tags ?? []).join('|'),
+      e ? JSON.stringify(e.attributes) : '',
+      e?.suggestedPrice ?? '',
+      e?.vendor ?? '',
+      e?.llmProvider ?? '',
+      e?.llmModel ?? '',
+      r.asset.thumbnailPath ?? '',
+    ]);
   }
-  fs.writeFileSync(outPath, lines.join('\n'), 'utf8');
-  return outPath;
+  return writeCsvFile(outPath, csvRows);
 }
