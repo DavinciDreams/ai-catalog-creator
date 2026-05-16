@@ -36,7 +36,7 @@ const PROVIDER_INFO: Record<
   },
 };
 
-type Status = 'unknown' | 'ok' | 'error';
+type Status = 'unknown' | 'testing' | 'ok' | 'error';
 
 export function ProvidersModal({ onClose }: Props): JSX.Element {
   const [providers, setProviders] = useState<ProviderConfig[]>([]);
@@ -62,11 +62,16 @@ export function ProvidersModal({ onClose }: Props): JSX.Element {
   };
 
   const handleTest = async (id: ProviderId) => {
-    setStatuses((s) => ({ ...s, [id]: 'unknown' }));
-    const res = await window.api.providers.testConnection(id);
-    setStatuses((s) => ({ ...s, [id]: res.ok ? 'ok' : 'error' }));
-    if (!res.ok && res.error) {
-      alert(`${PROVIDER_INFO[id].label}: ${res.error}`);
+    setStatuses((s) => ({ ...s, [id]: 'testing' }));
+    try {
+      const res = await window.api.providers.testConnection(id);
+      setStatuses((s) => ({ ...s, [id]: res.ok ? 'ok' : 'error' }));
+      if (!res.ok && res.error) {
+        alert(`${PROVIDER_INFO[id].label}: ${res.error}`);
+      }
+    } catch (e) {
+      setStatuses((s) => ({ ...s, [id]: 'error' }));
+      alert(`${PROVIDER_INFO[id].label}: ${(e as Error).message}`);
     }
   };
 
@@ -94,7 +99,14 @@ export function ProvidersModal({ onClose }: Props): JSX.Element {
                   </div>
                 )}
               </div>
-              <button onClick={() => handleTest(p.id)}>Test</button>
+              {status !== 'unknown' && (
+                <div className="notes" style={{ minWidth: 82 }}>
+                  {status === 'testing' ? 'Testing...' : status === 'ok' ? 'Connected' : 'Failed'}
+                </div>
+              )}
+              <button onClick={() => handleTest(p.id)} disabled={status === 'testing'}>
+                {status === 'testing' ? 'Testing...' : 'Test'}
+              </button>
               {info.requiresKey && (
                 <button
                   onClick={() => {

@@ -48,12 +48,16 @@ export const PROVIDER_META: ProviderMeta[] = [
     label: 'OpenRouter',
     requiresApiKey: true,
     defaultModels: [
+      'qwen/qwen3-vl-32b-instruct',
+      'qwen/qwen3-vl-30b-a3b-instruct',
+      'qwen/qwen3-vl-8b-instruct',
       'qwen/qwen2.5-vl-72b-instruct',
+      'google/gemini-2.5-flash',
       'google/gemma-3-27b-it',
-      'anthropic/claude-sonnet-4',
+      'anthropic/claude-sonnet-4.5',
       'openai/gpt-4o-mini',
     ],
-    defaultModel: 'qwen/qwen2.5-vl-72b-instruct',
+    defaultModel: 'qwen/qwen3-vl-32b-instruct',
     notes: 'One key, many models. Pay-per-use.',
   },
   {
@@ -88,8 +92,17 @@ export function createProvider(id: ProviderId, deps: ProviderRegistryDeps): Visi
       return new OpenAICompatibleProvider({
         id: 'openrouter',
         baseUrl: 'https://openrouter.ai/api/v1',
-        defaultModel: 'qwen/qwen2.5-vl-72b-instruct',
+        defaultModel: 'qwen/qwen3-vl-32b-instruct',
         getApiKey: () => deps.getApiKey('openrouter'),
+        filterModels: (models) => {
+          const visionModels = models
+            .filter((model) => model.architecture?.input_modalities?.includes('image'))
+            .map((model) => model.id);
+          const preferred = getProviderMeta('openrouter').defaultModels.filter((model) =>
+            visionModels.includes(model),
+          );
+          return [...preferred, ...visionModels.filter((model) => !preferred.includes(model))];
+        },
         extraHeaders: {
           'HTTP-Referer': 'https://github.com/local/ai-catalog-creator',
           'X-Title': 'AI Catalog Creator',

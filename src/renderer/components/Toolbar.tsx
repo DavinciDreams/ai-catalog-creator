@@ -15,6 +15,7 @@ interface Props {
   onEnrichAll: () => void;
   onSetProvider: (providerId: string, model: string) => void;
   onExport: () => void;
+  refreshToken: number;
 }
 
 const PROVIDER_LABELS: Record<ProviderId, string> = {
@@ -33,6 +34,7 @@ export function Toolbar({
   onEnrichAll,
   onSetProvider,
   onExport,
+  refreshToken,
 }: Props): JSX.Element {
   const [models, setModels] = useState<string[]>([]);
   const [providers, setProviders] = useState<{ id: ProviderId; enabled: boolean }[]>([]);
@@ -41,11 +43,13 @@ export function Toolbar({
     void window.api.providers.list().then((list) =>
       setProviders(list.map((p) => ({ id: p.id, enabled: p.enabled }))),
     );
-  }, []);
+  }, [refreshToken]);
 
   useEffect(() => {
-    void window.api.providers.listModels(project.activeProvider).then(setModels);
-  }, [project.activeProvider]);
+    void window.api.providers.listModels(project.activeProvider).then((list) => {
+      setModels(list.includes(project.activeModel) ? list : [project.activeModel, ...list]);
+    });
+  }, [project.activeProvider, project.activeModel]);
 
   const readyCount = assets.filter((a) => a.status === 'ready').length;
   const errorCount = assets.filter((a) => a.status === 'error').length;

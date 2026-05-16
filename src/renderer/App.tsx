@@ -23,6 +23,7 @@ export function App(): JSX.Element {
   const [enrichProgress, setEnrichProgress] = useState<EnrichmentProgress | null>(null);
   const [showProviders, setShowProviders] = useState(false);
   const [showExport, setShowExport] = useState(false);
+  const [providerRefreshToken, setProviderRefreshToken] = useState(0);
 
   const refreshProjects = useCallback(async () => {
     const list = await window.api.project.list();
@@ -176,6 +177,7 @@ export function App(): JSX.Element {
                 onEnrichAll={handleEnrichAll}
                 onSetProvider={handleSetProvider}
                 onExport={() => setShowExport(true)}
+                refreshToken={providerRefreshToken}
               />
               <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -200,7 +202,14 @@ export function App(): JSX.Element {
           )}
         </div>
       </div>
-      {showProviders && <ProvidersModal onClose={() => setShowProviders(false)} />}
+      {showProviders && (
+        <ProvidersModal
+          onClose={() => {
+            setShowProviders(false);
+            setProviderRefreshToken((token) => token + 1);
+          }}
+        />
+      )}
       {showExport && activeProject && (
         <ExportModal project={activeProject} onClose={() => setShowExport(false)} />
       )}

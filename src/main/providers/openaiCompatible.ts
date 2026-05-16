@@ -11,6 +11,14 @@ interface OpenAIChatResponse {
   };
 }
 
+interface OpenAIModel {
+  id: string;
+  architecture?: {
+    input_modalities?: string[];
+    output_modalities?: string[];
+  };
+}
+
 export interface OpenAICompatibleOptions {
   id: ProviderId;
   baseUrl: string;
@@ -19,6 +27,7 @@ export interface OpenAICompatibleOptions {
   modelsEndpoint?: string;
   authHeader?: (key: string) => Record<string, string>;
   extraHeaders?: Record<string, string>;
+  filterModels?: (models: OpenAIModel[]) => string[];
 }
 
 export class OpenAICompatibleProvider implements VisionProvider {
@@ -48,20 +57,27 @@ export class OpenAICompatibleProvider implements VisionProvider {
   async listModels(): Promise<string[]> {
     const url = this.opts.modelsEndpoint ?? `${this.opts.baseUrl}/models`;
     try {
-      const res = await httpJson<{ data?: Array<{ id: string }> }>(
+      const res = await httpJson<{ data?: OpenAIModel[] }>(
         url,
         { method: 'GET', headers: this.headers() },
         this.id,
       );
-      return (res.data ?? []).map((m) => m.id);
+      const models = res.data ?? [];
+      return this.opts.filterModels ? this.opts.filterModels(models) : models.map((m) => m.id);
     } catch (e) {
-      return [this.defaultModel];
+      return [];
     }
   }
 
   async testConnection(): Promise<{ ok: boolean; error?: string }> {
     try {
-      await this.listModels();
+      const url = this.opts.modelsEndpoint ?? `${this.opts.baseUrl}/models`;
+      await httpJson<{ data?: OpenAIModel[] }>(
+        url,
+        { method: 'GET', headers: this.headers() },
+        this.id,
+        15_000,
+      );
       return { ok: true };
     } catch (e) {
       return { ok: false, error: (e as Error).message };
