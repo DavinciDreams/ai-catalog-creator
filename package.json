@@ -10,7 +10,7 @@
     "dev": "concurrently -k -n vite,tsc,electron \"npm:dev:renderer\" \"npm:dev:tsc\" \"npm:dev:electron\"",
     "dev:renderer": "vite",
     "dev:tsc": "tsc -p tsconfig.main.json -w --preserveWatchOutput",
-    "dev:electron": "wait-on http://localhost:5173 tcp:5173 dist-main/main/main.js && node scripts/launch-electron.cjs .",
+    "dev:electron": "wait-on http://localhost:5173 tcp:5173 dist-main/main/main.js && node scripts/launch-electron.cjs --renderer-url http://localhost:5173 .",
     "build": "npm run build:renderer && npm run build:main",
     "build:renderer": "vite build",
     "build:main": "tsc -p tsconfig.main.json",

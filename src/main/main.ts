@@ -20,7 +20,8 @@ import type {
   ScanProgress,
 } from '../shared/types';
 
-const isDev = !app.isPackaged;
+const devServerUrl = process.env.ELECTRON_RENDERER_URL;
+const isDev = Boolean(devServerUrl);
 
 let mainWindow: BrowserWindow | null = null;
 let appDb: ReturnType<typeof openAppDb> | null = null;
@@ -64,8 +65,8 @@ async function createMainWindow(): Promise<void> {
     },
   });
 
-  if (isDev) {
-    await mainWindow.loadURL('http://localhost:5173');
+  if (devServerUrl) {
+    await mainWindow.loadURL(devServerUrl);
     mainWindow.webContents.openDevTools({ mode: 'detach' });
   } else {
     await mainWindow.loadFile(path.join(__dirname, '..', '..', 'dist', 'index.html'));
