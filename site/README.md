@@ -25,12 +25,13 @@ Set these Vercel environment variables before production signups:
 ```txt
 RESEND_API_KEY=...
 SIGNUP_NOTIFY_TO=leads@catalogcreator.art
-SIGNUP_FROM=Catalog Creator <onboarding@resend.dev>
+SIGNUP_FROM=Catalog Creator <hello@catalogcreator.art>
+SITE_URL=https://www.catalogcreator.art
 ```
 
 `SIGNUP_NOTIFY_TO` can be any address on the catch-all forward, such as `leads@catalogcreator.art` or `hello@catalogcreator.art`.
 
-`SIGNUP_FROM` can stay on Resend's starter sender for testing. For branded sending, verify `catalogcreator.art` in Resend and use something like `Catalog Creator <hello@catalogcreator.art>`.
+`SIGNUP_FROM` should use a sender on the verified Resend domain. The signup endpoint sends a welcome email to the subscriber from `site/welcome-email.html`, then sends an internal lead notification to `SIGNUP_NOTIFY_TO`.
 
 Alternative low-friction endpoint options:
 
