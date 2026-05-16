@@ -40,6 +40,11 @@ export const IPC = {
     testConnection: 'providers:testConnection',
     listModels: 'providers:listModels',
   },
+  blender: {
+    status: 'blender:status',
+    choose: 'blender:choose',
+    install: 'blender:install',
+  },
   export: {
     csv: 'export:csv',
     xlsx: 'export:xlsx',
@@ -85,6 +90,11 @@ export interface IpcApi {
     hasApiKey: (providerId: ProviderId) => Promise<boolean>;
     testConnection: (providerId: ProviderId) => Promise<{ ok: boolean; error?: string }>;
     listModels: (providerId: ProviderId) => Promise<string[]>;
+  };
+  blender: {
+    status: () => Promise<{ found: boolean; path: string | null; checked: string }>;
+    choose: () => Promise<{ found: boolean; path: string | null; checked: string }>;
+    install: () => Promise<{ started: boolean; message: string }>;
   };
   export: {
     csv: (projectId: string, outPath: string) => Promise<string>;

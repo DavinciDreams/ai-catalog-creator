@@ -459,6 +459,75 @@ textarea {
   max-width: 460px;
 }
 
+.setup-modal {
+  max-width: 700px;
+}
+
+.setup-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.setup-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 84px;
+  text-align: left;
+}
+
+.setup-choice.active {
+  border-color: var(--accent);
+  background: #202842;
+}
+
+.setup-choice span,
+.setup-panel .notes {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.setup-panel {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 8px;
+}
+
+.setup-row,
+.modal-actions,
+.setup-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setup-row {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.setup-actions,
+.modal-actions {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.path-list {
+  max-height: 160px;
+  overflow: auto;
+  background: #0b0d12;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  color: var(--text-dim);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
 .provider-row {
   display: flex;
   align-items: center;

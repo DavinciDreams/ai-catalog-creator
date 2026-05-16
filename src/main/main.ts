@@ -1,9 +1,10 @@
-import { app, BrowserWindow, dialog, ipcMain, protocol, net } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, protocol, net, shell } from 'electron';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID as uuid } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { openAppDb, projectQueries, assetQueries, catalogQueries } from './db';
+import { openAppDb, projectQueries, assetQueries, catalogQueries, settingsQueries } from './db';
 import { AssetScanner } from './scanner';
 import { KeyStore } from './keystore';
 import { createProvider, PROVIDER_META, getProviderMeta } from './providers/registry';
@@ -12,6 +13,7 @@ import { exportGenericCsv, type ExportRow } from './exporters/csv';
 import { exportShopifyCsv } from './exporters/shopify';
 import { exportXlsx } from './exporters/xlsx';
 import { describeMissingShopifyFields, isShopifyReady } from './catalogQuality';
+import { findBlender, getBlenderSearchSummary, setConfiguredBlenderPath } from './workers/blenderRender';
 import { IPC } from '../shared/ipc';
 import type {
   EnrichmentProgress,
@@ -66,6 +68,15 @@ function broadcast<T>(channel: string, payload: T): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send(channel, payload);
   }
+}
+
+function blenderStatus(): { found: boolean; path: string | null; checked: string } {
+  const foundPath = findBlender();
+  return {
+    found: Boolean(foundPath),
+    path: foundPath,
+    checked: getBlenderSearchSummary(),
+  };
 }
 
 async function createMainWindow(): Promise<void> {
@@ -297,6 +308,54 @@ function registerIpc(): void {
     return getProviderMeta(providerId).defaultModels;
   });
 
+  ipcMain.handle(IPC.blender.status, async () => blenderStatus());
+
+  ipcMain.handle(IPC.blender.choose, async () => {
+    const result = await dialog.showOpenDialog(mainWindow!, {
+      title: 'Choose blender executable',
+      buttonLabel: 'Use Blender',
+      properties: ['openFile'],
+      filters:
+        process.platform === 'win32'
+          ? [{ name: 'Blender executable', extensions: ['exe'] }]
+          : [{ name: 'Blender executable', extensions: ['*'] }],
+    });
+    if (result.canceled || result.filePaths.length === 0) return blenderStatus();
+    const blenderPath = result.filePaths[0];
+    settingsQueries.set(db, 'blenderPath', blenderPath);
+    setConfiguredBlenderPath(blenderPath);
+    return blenderStatus();
+  });
+
+  ipcMain.handle(IPC.blender.install, async () => {
+    if (process.platform === 'win32') {
+      return await new Promise<{ started: boolean; message: string }>((resolve) => {
+        const child = spawn(
+          'winget',
+          ['install', '--id', 'BlenderFoundation.Blender', '-e', '--source', 'winget'],
+          {
+            detached: true,
+            stdio: 'ignore',
+            windowsHide: false,
+          },
+        );
+        child.once('spawn', () => {
+          child.unref();
+          resolve({ started: true, message: 'Started Blender installer with winget.' });
+        });
+        child.once('error', () => {
+          void shell.openExternal('https://www.blender.org/download/');
+          resolve({
+            started: false,
+            message: 'Could not start winget. Opened Blender download page instead.',
+          });
+        });
+      });
+    }
+    await shell.openExternal('https://www.blender.org/download/');
+    return { started: true, message: 'Opened Blender download page.' };
+  });
+
   function gatherRows(projectId: string): ExportRow[] {
     reconcileCatalogReadiness(projectId);
     const assets = assetQueries.listByProject(db, projectId);
@@ -331,6 +390,7 @@ app.whenReady().then(async () => {
 
   const userData = app.getPath('userData');
   appDb = openAppDb(userData);
+  setConfiguredBlenderPath(settingsQueries.get(appDb.db, 'blenderPath'));
   keyStore = new KeyStore(userData);
   registerIpc();
   await createMainWindow();

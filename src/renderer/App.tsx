@@ -12,6 +12,7 @@ import { AssetDetail } from './components/AssetDetail';
 import { ProvidersModal } from './components/ProvidersModal';
 import { ExportModal } from './components/ExportModal';
 import { Toolbar } from './components/Toolbar';
+import { StartupSetupModal } from './components/StartupSetupModal';
 
 type AssetFilter = 'all' | 'processed' | 'not-processed';
 
@@ -28,6 +29,9 @@ export function App(): JSX.Element {
   const [providerRefreshToken, setProviderRefreshToken] = useState(0);
   const [catalogCreateStatus, setCatalogCreateStatus] = useState<string | null>(null);
   const [assetFilter, setAssetFilter] = useState<AssetFilter>('all');
+  const [showStartupSetup, setShowStartupSetup] = useState(
+    () => window.localStorage.getItem('aiCatalogCreator.startupSetupComplete') !== 'true',
+  );
   const [pendingCatalog, setPendingCatalog] = useState<{
     folder: string;
     defaultName: string;
@@ -226,6 +230,12 @@ export function App(): JSX.Element {
           <button style={{ width: '100%' }} onClick={() => setShowProviders(true)}>
             AI Providers & API Keys
           </button>
+          <button
+            style={{ width: '100%', marginTop: 8 }}
+            onClick={() => setShowStartupSetup(true)}
+          >
+            3D Asset Setup
+          </button>
         </div>
         <div className="main">
           {!activeProject ? (
@@ -340,6 +350,7 @@ export function App(): JSX.Element {
           </div>
         </div>
       )}
+      {showStartupSetup && <StartupSetupModal onDone={() => setShowStartupSetup(false)} />}
     </div>
   );
 }

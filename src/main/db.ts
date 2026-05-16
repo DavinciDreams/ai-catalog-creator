@@ -45,6 +45,11 @@ CREATE TABLE IF NOT EXISTS ignored_assets (
   FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS catalog (
   asset_id TEXT PRIMARY KEY,
   title TEXT NOT NULL DEFAULT '',
@@ -224,6 +229,23 @@ export const projectQueries = {
       .run(provider, model, Date.now(), id),
   touchLastOpened: (db: Database.Database, id: string) =>
     db.prepare('UPDATE projects SET last_opened_at = ? WHERE id = ?').run(Date.now(), id),
+};
+
+export const settingsQueries = {
+  get: (db: Database.Database, key: string): string | null => {
+    const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key) as
+      | { value: string }
+      | undefined;
+    return row?.value ?? null;
+  },
+  set: (db: Database.Database, key: string, value: string) =>
+    db
+      .prepare(
+        `INSERT INTO app_settings (key, value)
+         VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      )
+      .run(key, value),
 };
 
 export const assetQueries = {

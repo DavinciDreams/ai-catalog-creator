@@ -5,6 +5,12 @@ import path from 'node:path';
 
 let cachedPath: string | null | undefined;
 let lastCheckedPaths: string[] = [];
+let configuredPath: string | null = null;
+
+export function setConfiguredBlenderPath(blenderPath: string | null): void {
+  configuredPath = blenderPath;
+  cachedPath = undefined;
+}
 
 function pathEntries(): string[] {
   return (process.env.PATH ?? '')
@@ -21,6 +27,7 @@ function blenderCandidates(): string[] {
   const candidates: string[] = [];
   const home = os.homedir();
   const roots = [
+    configuredPath,
     process.env.BLENDER_PATH,
     process.env.ProgramFiles ? path.join(process.env.ProgramFiles, 'Blender Foundation') : null,
     process.env['ProgramFiles(x86)']

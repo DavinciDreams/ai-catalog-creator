@@ -43,6 +43,11 @@ const api: IpcApi = {
     testConnection: (id) => ipcRenderer.invoke(IPC.providers.testConnection, id),
     listModels: (id) => ipcRenderer.invoke(IPC.providers.listModels, id),
   },
+  blender: {
+    status: () => ipcRenderer.invoke(IPC.blender.status),
+    choose: () => ipcRenderer.invoke(IPC.blender.choose),
+    install: () => ipcRenderer.invoke(IPC.blender.install),
+  },
   export: {
     csv: (projectId, outPath) => ipcRenderer.invoke(IPC.export.csv, projectId, outPath),
     xlsx: (projectId, outPath) => ipcRenderer.invoke(IPC.export.xlsx, projectId, outPath),
