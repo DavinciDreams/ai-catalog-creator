@@ -25,6 +25,11 @@ export function App(): JSX.Element {
   const [showExport, setShowExport] = useState(false);
   const [providerRefreshToken, setProviderRefreshToken] = useState(0);
   const [catalogCreateStatus, setCatalogCreateStatus] = useState<string | null>(null);
+  const [pendingCatalog, setPendingCatalog] = useState<{
+    folder: string;
+    defaultName: string;
+    name: string;
+  } | null>(null);
 
   const refreshProjects = useCallback(async () => {
     const list = await window.api.project.list();
@@ -80,13 +85,21 @@ export function App(): JSX.Element {
       }
       const parts = folder.split(/[\\/]/).filter(Boolean);
       const defaultName = parts[parts.length - 1] || 'Untitled Catalog';
-      const name = window.prompt('Catalog name:', defaultName);
-      if (name === null) {
-        setCatalogCreateStatus(null);
-        return;
-      }
+      setPendingCatalog({ folder, defaultName, name: defaultName });
+      setCatalogCreateStatus(null);
+    } catch (e) {
+      alert(`Could not create catalog: ${(e as Error).message}`);
+      setCatalogCreateStatus(null);
+    }
+  }, []);
+
+  const handleConfirmCreateProject = useCallback(async () => {
+    if (!pendingCatalog) return;
+    const { folder, defaultName, name } = pendingCatalog;
+    try {
       setCatalogCreateStatus('Creating catalog...');
       const proj = await window.api.project.create(name.trim() || defaultName, folder);
+      setPendingCatalog(null);
       await refreshProjects();
       setActiveProject(proj);
       setSelectedAssetId(null);
@@ -102,7 +115,7 @@ export function App(): JSX.Element {
     } finally {
       setCatalogCreateStatus(null);
     }
-  }, [refreshAssets, refreshProjects]);
+  }, [pendingCatalog, refreshAssets, refreshProjects]);
 
   const handleOpenProject = useCallback(
     async (projectId: string) => {
@@ -240,6 +253,41 @@ export function App(): JSX.Element {
       )}
       {showExport && activeProject && (
         <ExportModal project={activeProject} onClose={() => setShowExport(false)} />
+      )}
+      {pendingCatalog && (
+        <div className="modal-backdrop" onClick={() => setPendingCatalog(null)}>
+          <div className="modal name-modal" onClick={(e) => e.stopPropagation()}>
+            <h2>Name Catalog</h2>
+            <p className="modal-subtitle">{pendingCatalog.folder}</p>
+            <div className="form-row">
+              <label>Catalog name</label>
+              <input
+                value={pendingCatalog.name}
+                onChange={(e) =>
+                  setPendingCatalog((catalog) =>
+                    catalog ? { ...catalog, name: e.target.value } : catalog,
+                  )
+                }
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    void handleConfirmCreateProject();
+                  }
+                }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button onClick={() => setPendingCatalog(null)}>Cancel</button>
+              <button
+                className="primary"
+                onClick={() => void handleConfirmCreateProject()}
+                disabled={catalogCreateStatus !== null}
+              >
+                {catalogCreateStatus ?? 'Create'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

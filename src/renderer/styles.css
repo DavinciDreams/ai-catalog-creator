@@ -344,6 +344,17 @@ textarea {
   margin: 0 0 12px;
 }
 
+.modal-subtitle {
+  color: var(--text-dim);
+  font-size: 12px;
+  margin: -4px 0 16px;
+  overflow-wrap: anywhere;
+}
+
+.name-modal {
+  max-width: 460px;
+}
+
 .provider-row {
   display: flex;
   align-items: center;
