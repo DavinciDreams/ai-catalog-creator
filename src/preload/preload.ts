@@ -22,6 +22,7 @@ const api: IpcApi = {
   assets: {
     list: (projectId) => ipcRenderer.invoke(IPC.assets.list, projectId),
     get: (assetId) => ipcRenderer.invoke(IPC.assets.get, assetId),
+    delete: (assetId) => ipcRenderer.invoke(IPC.assets.delete, assetId),
     getThumbnailDataUrl: (assetId) => ipcRenderer.invoke(IPC.assets.getThumbnailDataUrl, assetId),
   },
   catalog: {

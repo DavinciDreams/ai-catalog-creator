@@ -23,6 +23,7 @@ export const IPC = {
   assets: {
     list: 'assets:list',
     get: 'assets:get',
+    delete: 'assets:delete',
     getThumbnailDataUrl: 'assets:getThumbnailDataUrl',
   },
   catalog: {
@@ -68,6 +69,7 @@ export interface IpcApi {
   assets: {
     list: (projectId: string) => Promise<Asset[]>;
     get: (assetId: string) => Promise<Asset | null>;
+    delete: (assetId: string) => Promise<void>;
     getThumbnailDataUrl: (assetId: string) => Promise<string | null>;
   };
   catalog: {

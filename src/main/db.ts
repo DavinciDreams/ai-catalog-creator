@@ -37,6 +37,14 @@ CREATE TABLE IF NOT EXISTS assets (
 CREATE INDEX IF NOT EXISTS idx_assets_project ON assets(project_id);
 CREATE INDEX IF NOT EXISTS idx_assets_status ON assets(status);
 
+CREATE TABLE IF NOT EXISTS ignored_assets (
+  project_id TEXT NOT NULL,
+  absolute_path TEXT NOT NULL,
+  ignored_at INTEGER NOT NULL,
+  PRIMARY KEY (project_id, absolute_path),
+  FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS catalog (
   asset_id TEXT PRIMARY KEY,
   title TEXT NOT NULL DEFAULT '',
@@ -263,6 +271,27 @@ export const assetQueries = {
   },
   deleteById: (db: Database.Database, id: string) =>
     db.prepare('DELETE FROM assets WHERE id = ?').run(id),
+  ignoreAndDeleteById: (db: Database.Database, id: string) => {
+    const asset = assetQueries.getById(db, id);
+    if (!asset) return;
+    const tx = db.transaction(() => {
+      db.prepare('DELETE FROM catalog WHERE asset_id = ?').run(id);
+      db
+        .prepare(
+          `INSERT OR REPLACE INTO ignored_assets (project_id, absolute_path, ignored_at)
+           VALUES (?, ?, ?)`,
+        )
+        .run(asset.projectId, asset.absolutePath, Date.now());
+      db.prepare('DELETE FROM assets WHERE id = ?').run(id);
+    });
+    tx();
+  },
+  isIgnored: (db: Database.Database, projectId: string, absolutePath: string): boolean => {
+    const row = db
+      .prepare('SELECT 1 FROM ignored_assets WHERE project_id = ? AND absolute_path = ?')
+      .get(projectId, absolutePath);
+    return Boolean(row);
+  },
   updateStatus: (db: Database.Database, id: string, status: string, errorMessage: string | null) =>
     db
       .prepare('UPDATE assets SET status = ?, error_message = ?, updated_at = ? WHERE id = ?')

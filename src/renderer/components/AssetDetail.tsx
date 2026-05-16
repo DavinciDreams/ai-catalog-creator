@@ -6,6 +6,7 @@ interface Props {
   entry: CatalogEntry | null;
   onEnrich: () => void;
   onSave: (entry: CatalogEntry) => void;
+  onDelete: () => void;
 }
 
 function emptyEntry(asset: Asset): CatalogEntry {
@@ -31,7 +32,7 @@ function emptyEntry(asset: Asset): CatalogEntry {
   };
 }
 
-export function AssetDetail({ asset, entry, onEnrich, onSave }: Props): JSX.Element {
+export function AssetDetail({ asset, entry, onEnrich, onSave, onDelete }: Props): JSX.Element {
   const [draft, setDraft] = useState<CatalogEntry>(entry ?? emptyEntry(asset));
 
   useEffect(() => {
@@ -70,6 +71,9 @@ export function AssetDetail({ asset, entry, onEnrich, onSave }: Props): JSX.Elem
         </button>
         <button onClick={() => onSave(draft)} disabled={!entry}>
           Save edits
+        </button>
+        <button className="danger" onClick={onDelete}>
+          Delete from catalog
         </button>
       </div>
 

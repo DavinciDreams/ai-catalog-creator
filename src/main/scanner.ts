@@ -92,6 +92,7 @@ export class AssetScanner {
   }
 
   private ingestFile(filePath: string): Asset | null {
+    if (assetQueries.isIgnored(this.opts.db, this.opts.projectId, filePath)) return null;
     let stat: fs.Stats;
     try {
       stat = fs.statSync(filePath);

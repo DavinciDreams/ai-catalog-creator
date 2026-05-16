@@ -180,6 +180,10 @@ function registerIpc(): void {
     assetQueries.getById(db, assetId),
   );
 
+  ipcMain.handle(IPC.assets.delete, async (_e, assetId: string) => {
+    assetQueries.ignoreAndDeleteById(db, assetId);
+  });
+
   ipcMain.handle(IPC.assets.getThumbnailDataUrl, async (_e, assetId: string) => {
     const asset = assetQueries.getById(db, assetId);
     if (!asset?.thumbnailPath || !fs.existsSync(asset.thumbnailPath)) return null;

@@ -149,6 +149,23 @@ export function App(): JSX.Element {
     setSelectedEntry(updated);
   }, []);
 
+  const selectedAsset = useMemo(
+    () => assets.find((a) => a.id === selectedAssetId) ?? null,
+    [assets, selectedAssetId],
+  );
+
+  const handleDeleteAsset = useCallback(async () => {
+    if (!activeProject || !selectedAsset) return;
+    const confirmed = window.confirm(
+      `Remove "${selectedAsset.filename}" from this catalog?\n\nThis will not delete the source file, but it will be ignored on future scans for this catalog.`,
+    );
+    if (!confirmed) return;
+    await window.api.assets.delete(selectedAsset.id);
+    setSelectedAssetId(null);
+    setSelectedEntry(null);
+    await refreshAssets(activeProject.id);
+  }, [activeProject, refreshAssets, selectedAsset]);
+
   const handleSetProvider = useCallback(
     async (providerId: string, model: string) => {
       if (!activeProject) return;
@@ -161,11 +178,6 @@ export function App(): JSX.Element {
       await refreshProjects();
     },
     [activeProject, refreshProjects],
-  );
-
-  const selectedAsset = useMemo(
-    () => assets.find((a) => a.id === selectedAssetId) ?? null,
-    [assets, selectedAssetId],
   );
 
   const filteredAssets = useMemo(() => {
@@ -273,6 +285,7 @@ export function App(): JSX.Element {
                       entry={selectedEntry}
                       onEnrich={() => handleEnrichOne(selectedAsset.id)}
                       onSave={handleSaveEntry}
+                      onDelete={handleDeleteAsset}
                     />
                   </div>
                 )}
