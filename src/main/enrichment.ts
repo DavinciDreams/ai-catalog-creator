@@ -30,7 +30,7 @@ function makeLimit(concurrency: number): <T>(fn: () => Promise<T>) => Promise<T>
 import type { Asset, CatalogEntry, EnrichmentProgress, Project, ProviderId } from '../shared/types';
 import { assetQueries, catalogQueries } from './db';
 import { imageToBuffer, imageToJpegBuffer } from './thumbnails';
-import { renderTurntable, findBlender } from './workers/blenderRender';
+import { renderTurntable } from './workers/blenderRender';
 import { CATALOG_SYSTEM_PROMPT, buildUserPrompt } from './prompts';
 import type { VisionProvider, VisionRequest } from './providers/types';
 import { describeMissingShopifyFields, isShopifyReady } from './catalogQuality';
@@ -146,9 +146,6 @@ async function prepareImagesForAsset(
     return [{ buffer, mimeType, thumbnailPath: thumbPath }];
   }
   if (asset.kind === 'model3d') {
-    if (!findBlender()) {
-      throw new Error('Blender is not installed. Install Blender 3.6+ to enrich 3D assets.');
-    }
     const renderDir = path.join(thumbnailRoot, asset.projectId, asset.id);
     fs.mkdirSync(renderDir, { recursive: true });
     const { imagePaths } = await renderTurntable({

@@ -1,25 +1,75 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
-const COMMON_WINDOWS_PATHS = [
-  'C:\\Program Files\\Blender Foundation\\Blender 4.3\\blender.exe',
-  'C:\\Program Files\\Blender Foundation\\Blender 4.2\\blender.exe',
-  'C:\\Program Files\\Blender Foundation\\Blender 4.1\\blender.exe',
-  'C:\\Program Files\\Blender Foundation\\Blender 4.0\\blender.exe',
-  'C:\\Program Files\\Blender Foundation\\Blender 3.6\\blender.exe',
-];
-
 let cachedPath: string | null | undefined;
+let lastCheckedPaths: string[] = [];
+
+function pathEntries(): string[] {
+  return (process.env.PATH ?? '')
+    .split(path.delimiter)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function addIfExists(paths: string[], candidate: string): void {
+  if (!paths.includes(candidate)) paths.push(candidate);
+}
+
+function blenderCandidates(): string[] {
+  const candidates: string[] = [];
+  const home = os.homedir();
+  const roots = [
+    process.env.BLENDER_PATH,
+    process.env.ProgramFiles ? path.join(process.env.ProgramFiles, 'Blender Foundation') : null,
+    process.env['ProgramFiles(x86)']
+      ? path.join(process.env['ProgramFiles(x86)'], 'Blender Foundation')
+      : null,
+    process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Blender Foundation') : null,
+    path.join(home, 'AppData', 'Local', 'Programs', 'Blender Foundation'),
+  ].filter((value): value is string => Boolean(value));
+
+  for (const root of roots) {
+    if (root.toLowerCase().endsWith('blender.exe')) {
+      addIfExists(candidates, root);
+      continue;
+    }
+    if (!fs.existsSync(root)) continue;
+    const direct = path.join(root, 'blender.exe');
+    addIfExists(candidates, direct);
+    try {
+      const versions = fs
+        .readdirSync(root, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && /^blender/i.test(entry.name))
+        .map((entry) => path.join(root, entry.name, 'blender.exe'))
+        .sort()
+        .reverse();
+      for (const candidate of versions) addIfExists(candidates, candidate);
+    } catch {}
+  }
+
+  for (const entry of pathEntries()) {
+    addIfExists(candidates, path.join(entry, process.platform === 'win32' ? 'blender.exe' : 'blender'));
+  }
+
+  if (process.platform === 'win32') {
+    addIfExists(candidates, path.join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'WindowsApps', 'blender.exe'));
+  } else if (process.platform === 'darwin') {
+    addIfExists(candidates, '/Applications/Blender.app/Contents/MacOS/Blender');
+  } else {
+    addIfExists(candidates, '/usr/bin/blender');
+    addIfExists(candidates, '/usr/local/bin/blender');
+    addIfExists(candidates, '/snap/bin/blender');
+  }
+
+  return candidates.filter(Boolean);
+}
 
 export function findBlender(): string | null {
   if (cachedPath !== undefined) return cachedPath;
-  const fromEnv = process.env.BLENDER_PATH;
-  if (fromEnv && fs.existsSync(fromEnv)) {
-    cachedPath = fromEnv;
-    return cachedPath;
-  }
-  for (const candidate of COMMON_WINDOWS_PATHS) {
+  lastCheckedPaths = blenderCandidates();
+  for (const candidate of lastCheckedPaths) {
     if (fs.existsSync(candidate)) {
       cachedPath = candidate;
       return cachedPath;
@@ -27,6 +77,11 @@ export function findBlender(): string | null {
   }
   cachedPath = null;
   return null;
+}
+
+export function getBlenderSearchSummary(): string {
+  if (lastCheckedPaths.length === 0) lastCheckedPaths = blenderCandidates();
+  return lastCheckedPaths.slice(0, 20).join('\n');
 }
 
 export interface RenderOptions {
@@ -45,7 +100,7 @@ export interface RenderResult {
 export class BlenderNotFoundError extends Error {
   constructor() {
     super(
-      'Blender executable not found. Install Blender 3.6+ from blender.org and ensure it is in PATH, or set BLENDER_PATH env var.',
+      `Blender executable not found. Install Blender 3.6+ from blender.org, ensure blender.exe is on PATH, or set BLENDER_PATH to the full blender.exe path.\nChecked:\n${getBlenderSearchSummary()}`,
     );
     this.name = 'BlenderNotFoundError';
   }
