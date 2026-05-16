@@ -29,7 +29,7 @@ function makeLimit(concurrency: number): <T>(fn: () => Promise<T>) => Promise<T>
 }
 import type { Asset, CatalogEntry, EnrichmentProgress, Project, ProviderId } from '../shared/types';
 import { assetQueries, catalogQueries } from './db';
-import { imageToBuffer } from './thumbnails';
+import { imageToBuffer, imageToJpegBuffer } from './thumbnails';
 import { renderTurntable, findBlender } from './workers/blenderRender';
 import { CATALOG_SYSTEM_PROMPT, buildUserPrompt } from './prompts';
 import type { VisionProvider, VisionRequest } from './providers/types';
@@ -132,12 +132,16 @@ async function prepareImagesForAsset(
   asset: Asset,
   thumbnailRoot: string,
   blenderScriptPath: string,
+  format: 'png' | 'jpeg' = 'png',
 ): Promise<Array<{ buffer: Buffer; mimeType: string; thumbnailPath: string | null }>> {
   if (asset.kind === 'image') {
-    const { buffer, mimeType } = await imageToBuffer(asset.absolutePath);
+    const { buffer, mimeType } =
+      format === 'png'
+        ? await imageToBuffer(asset.absolutePath)
+        : await imageToJpegBuffer(asset.absolutePath);
     const thumbDir = path.join(thumbnailRoot, asset.projectId);
     fs.mkdirSync(thumbDir, { recursive: true });
-    const thumbPath = path.join(thumbDir, `${asset.id}.png`);
+    const thumbPath = path.join(thumbDir, `${asset.id}.${format === 'png' ? 'png' : 'jpg'}`);
     fs.writeFileSync(thumbPath, buffer);
     return [{ buffer, mimeType, thumbnailPath: thumbPath }];
   }
@@ -221,8 +225,31 @@ export async function enrichOne(deps: EnrichmentDeps, assetId: string): Promise<
   try {
     response = await deps.provider.enrichImage(deps.model, req);
   } catch (e) {
-    assetQueries.updateStatus(deps.db, asset.id, 'error', (e as Error).message);
-    throw e;
+    const message = (e as Error).message;
+    if (asset.kind === 'image' && /jpeg|jpg|png|image|media|format|mime/i.test(message)) {
+      try {
+        images = await prepareImagesForAsset(asset, deps.thumbnailRoot, deps.blenderScriptPath, 'jpeg');
+        if (images[0]?.thumbnailPath) {
+          assetQueries.updateThumbnail(deps.db, asset.id, images[0].thumbnailPath);
+        }
+        response = await deps.provider.enrichImage(deps.model, {
+          ...req,
+          images: images.map((i) => ({ data: i.buffer, mimeType: i.mimeType })),
+        });
+      } catch (retryError) {
+        assetQueries.updateStatus(deps.db, asset.id, 'error', (retryError as Error).message);
+        throw retryError;
+      }
+    } else {
+      assetQueries.updateStatus(deps.db, asset.id, 'error', message);
+      throw e;
+    }
+  }
+
+  if (!response) {
+    const message = 'Provider returned no response';
+    assetQueries.updateStatus(deps.db, asset.id, 'error', message);
+    throw new Error(message);
   }
 
   const entry = jsonToCatalogEntry(

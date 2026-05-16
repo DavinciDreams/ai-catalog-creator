@@ -23,3 +23,12 @@ export async function imageToBuffer(srcPath: string, maxDim = THUMB_SIZE): Promi
     .toBuffer();
   return { buffer, mimeType: 'image/png' };
 }
+
+export async function imageToJpegBuffer(srcPath: string, maxDim = THUMB_SIZE): Promise<{ buffer: Buffer; mimeType: string }> {
+  const buffer = await sharp(srcPath)
+    .rotate()
+    .resize(maxDim, maxDim, { fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 88 })
+    .toBuffer();
+  return { buffer, mimeType: 'image/jpeg' };
+}
