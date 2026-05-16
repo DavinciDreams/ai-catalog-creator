@@ -25,7 +25,7 @@ const FORMATS: { id: Format; label: string; ext: string; description: string }[]
     id: 'shopify',
     label: 'Shopify Product CSV',
     ext: 'csv',
-    description: 'Drop-in upload format for Shopify. Products will be created as drafts.',
+    description: 'Upload-ready draft products. Blocks export if title, descriptions, category, or type are missing.',
   },
 ];
 
@@ -60,8 +60,8 @@ export function ExportModal({ project, onClose }: Props): JSX.Element {
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>Export Catalog</h2>
         <p style={{ color: 'var(--text-dim)', fontSize: 13, marginTop: 0 }}>
-          Export your catalog rows for "{project.name}". Only enriched rows include AI-generated
-          fields; non-enriched assets export with metadata only.
+          Export your catalog rows for "{project.name}". Shopify export only allows complete
+          product rows; incomplete rows stay queued for enrichment.
         </p>
         {FORMATS.map((f) => (
           <label

@@ -33,6 +33,7 @@ import { imageToBuffer } from './thumbnails';
 import { renderTurntable, findBlender } from './workers/blenderRender';
 import { CATALOG_SYSTEM_PROMPT, buildUserPrompt } from './prompts';
 import type { VisionProvider, VisionRequest } from './providers/types';
+import { describeMissingShopifyFields, isShopifyReady } from './catalogQuality';
 
 function slugify(s: string): string {
   return s
@@ -234,6 +235,11 @@ export async function enrichOne(deps: EnrichmentDeps, assetId: string): Promise<
   );
 
   catalogQueries.upsert(deps.db, entry);
+  if (!isShopifyReady(entry)) {
+    const message = describeMissingShopifyFields(entry);
+    assetQueries.updateStatus(deps.db, asset.id, 'error', message);
+    throw new Error(message);
+  }
   assetQueries.updateStatus(deps.db, asset.id, 'ready', null);
   deps.onProgress?.({
     projectId: deps.project.id,
@@ -248,7 +254,11 @@ export async function enrichOne(deps: EnrichmentDeps, assetId: string): Promise<
 
 export async function enrichAll(deps: EnrichmentDeps): Promise<void> {
   const assets = assetQueries.listByProject(deps.db, deps.project.id);
-  const todo = assets.filter((a) => a.status !== 'ready' && a.kind !== 'audio' && a.kind !== 'video' && a.kind !== 'unknown');
+  const todo = assets.filter((a) => {
+    if (a.kind === 'audio' || a.kind === 'video' || a.kind === 'unknown') return false;
+    if (a.status !== 'ready') return true;
+    return !isShopifyReady(catalogQueries.getByAssetId(deps.db, a.id));
+  });
   const total = todo.length;
   let completed = 0;
   const limit = makeLimit(deps.concurrency ?? 2);

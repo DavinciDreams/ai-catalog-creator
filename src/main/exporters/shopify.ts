@@ -1,5 +1,6 @@
 import type { ExportRow } from './csv';
 import { cleanExportText, writeCsvFile } from './csvFormat';
+import { describeMissingShopifyFields, isShopifyReady } from '../catalogQuality';
 
 const SHOPIFY_HEADERS = [
   'Handle',
@@ -46,8 +47,13 @@ function paragraphHtml(text: string): string {
 
 export function exportShopifyCsv(rows: ExportRow[], outPath: string): string {
   const csvRows: unknown[][] = [SHOPIFY_HEADERS];
+  const blocked: string[] = [];
   for (const r of rows) {
     const e = r.entry;
+    if (!isShopifyReady(e)) {
+      blocked.push(`${r.asset.filename}: ${describeMissingShopifyFields(e)}`);
+      continue;
+    }
     if (!e) continue;
     const sku = `${e.handle || 'sku'}-${r.asset.id.slice(0, 8)}`;
     const cells: (string | number | null)[] = [
@@ -81,6 +87,13 @@ export function exportShopifyCsv(rows: ExportRow[], outPath: string): string {
       'draft',
     ];
     csvRows.push(cells);
+  }
+  if (blocked.length > 0) {
+    throw new Error(
+      `Shopify export blocked. ${blocked.length} asset(s) need more catalog data:\n${blocked
+        .slice(0, 12)
+        .join('\n')}${blocked.length > 12 ? `\n...and ${blocked.length - 12} more` : ''}`,
+    );
   }
   return writeCsvFile(outPath, csvRows);
 }

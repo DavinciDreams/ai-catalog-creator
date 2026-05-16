@@ -11,6 +11,7 @@ import { enrichAll, enrichOne } from './enrichment';
 import { exportGenericCsv, type ExportRow } from './exporters/csv';
 import { exportShopifyCsv } from './exporters/shopify';
 import { exportXlsx } from './exporters/xlsx';
+import { describeMissingShopifyFields, isShopifyReady } from './catalogQuality';
 import { IPC } from '../shared/ipc';
 import type {
   EnrichmentProgress,
@@ -27,6 +28,18 @@ let mainWindow: BrowserWindow | null = null;
 let appDb: ReturnType<typeof openAppDb> | null = null;
 let keyStore: KeyStore | null = null;
 const activeScanners = new Map<string, AssetScanner>();
+
+function reconcileCatalogReadiness(projectId: string): void {
+  if (!appDb) return;
+  const db = appDb.db;
+  for (const asset of assetQueries.listByProject(db, projectId)) {
+    if (asset.status !== 'ready') continue;
+    const entry = catalogQueries.getByAssetId(db, asset.id);
+    if (!isShopifyReady(entry)) {
+      assetQueries.updateStatus(db, asset.id, 'error', describeMissingShopifyFields(entry));
+    }
+  }
+}
 
 function getThumbnailRoot(): string {
   return path.join(app.getPath('userData'), 'thumbnails');
@@ -115,6 +128,7 @@ function registerIpc(): void {
   ipcMain.handle(IPC.project.open, async (_e, projectId: string) => {
     const p = projectQueries.getById(db, projectId);
     if (!p) throw new Error(`Project not found: ${projectId}`);
+    reconcileCatalogReadiness(projectId);
     projectQueries.touchLastOpened(db, projectId);
     return p;
   });
@@ -157,9 +171,10 @@ function registerIpc(): void {
     }
   });
 
-  ipcMain.handle(IPC.assets.list, async (_e, projectId: string) =>
-    assetQueries.listByProject(db, projectId),
-  );
+  ipcMain.handle(IPC.assets.list, async (_e, projectId: string) => {
+    reconcileCatalogReadiness(projectId);
+    return assetQueries.listByProject(db, projectId);
+  });
 
   ipcMain.handle(IPC.assets.get, async (_e, assetId: string) =>
     assetQueries.getById(db, assetId),
@@ -273,6 +288,7 @@ function registerIpc(): void {
   });
 
   function gatherRows(projectId: string): ExportRow[] {
+    reconcileCatalogReadiness(projectId);
     const assets = assetQueries.listByProject(db, projectId);
     return assets.map((asset) => ({
       asset,
