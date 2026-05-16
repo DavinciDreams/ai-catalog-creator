@@ -19,7 +19,7 @@ export async function imageToBuffer(srcPath: string, maxDim = THUMB_SIZE): Promi
   const buffer = await sharp(srcPath)
     .rotate()
     .resize(maxDim, maxDim, { fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 88 })
+    .png({ compressionLevel: 8 })
     .toBuffer();
-  return { buffer, mimeType: 'image/jpeg' };
+  return { buffer, mimeType: 'image/png' };
 }

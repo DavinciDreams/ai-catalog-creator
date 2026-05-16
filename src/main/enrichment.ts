@@ -137,7 +137,7 @@ async function prepareImagesForAsset(
     const { buffer, mimeType } = await imageToBuffer(asset.absolutePath);
     const thumbDir = path.join(thumbnailRoot, asset.projectId);
     fs.mkdirSync(thumbDir, { recursive: true });
-    const thumbPath = path.join(thumbDir, `${asset.id}.jpg`);
+    const thumbPath = path.join(thumbDir, `${asset.id}.png`);
     fs.writeFileSync(thumbPath, buffer);
     return [{ buffer, mimeType, thumbnailPath: thumbPath }];
   }
