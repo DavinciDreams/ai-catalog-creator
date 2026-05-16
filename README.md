@@ -116,3 +116,9 @@ resources/
 - [ ] Cost/usage tracking dashboard
 - [ ] Bulk edit (apply tag/category to selection)
 - [ ] Custom prompt templates per project
+
+## Launch Site
+
+- Coming-soon page: `site/index.html`
+- Signup and analytics notes: `site/README.md`
+- Product strategy notes: `docs/product-strategy.md`

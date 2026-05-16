@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Catalog Creator | Coming Soon</title>
+    <meta
+      name="description"
+      content="AI Catalog Creator turns folders of images and 3D assets into editable product listings and Shopify-ready catalog exports."
+    />
+    <meta property="og:title" content="AI Catalog Creator" />
+    <meta
+      property="og:description"
+      content="Catalog images and 3D assets faster with AI-generated product titles, descriptions, tags, and Shopify-ready exports."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#f8fafc" />
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #172033;
+        --muted: #5f6b7a;
+        --soft: #eef2f6;
+        --panel: #ffffff;
+        --line: #d8e0e8;
+        --green: #18715a;
+        --blue: #255fc8;
+        --amber: #946316;
+        --rose: #b04455;
+        --shadow: 0 24px 70px rgba(20, 31, 48, 0.14);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: #f8fafc;
+        letter-spacing: 0;
+      }
+
+      a {
+        color: inherit;
+      }
+
+      .page {
+        min-height: 100vh;
+      }
+
+      .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        width: min(1160px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: 22px 0;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 650;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 1px solid #cfd8e3;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: 0 8px 20px rgba(22, 31, 44, 0.08);
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .nav-links a {
+        text-decoration: none;
+      }
+
+      .hero {
+        width: min(1160px, calc(100% - 40px));
+        margin: 0 auto;
+        padding: 54px 0 40px;
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(460px, 1.1fr);
+        gap: 42px;
+        align-items: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border: 1px solid #d2dbe5;
+        border-radius: 999px;
+        color: #39465a;
+        background: rgba(255, 255, 255, 0.78);
+        font-size: 13px;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+      }
+
+      h1 {
+        margin: 18px 0 16px;
+        font-size: clamp(42px, 6vw, 72px);
+        line-height: 0.96;
+        letter-spacing: 0;
+        font-weight: 720;
+      }
+
+      .lead {
+        margin: 0;
+        max-width: 620px;
+        color: var(--muted);
+        font-size: 19px;
+        line-height: 1.58;
+      }
+
+      .signup {
+        margin-top: 30px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        max-width: 560px;
+      }
+
+      .signup input {
+        width: 100%;
+        min-height: 50px;
+        border: 1px solid #cbd5df;
+        border-radius: 8px;
+        padding: 0 15px;
+        color: var(--ink);
+        background: #ffffff;
+        font: inherit;
+        outline: none;
+      }
+
+      .signup input:focus {
+        border-color: var(--blue);
+        box-shadow: 0 0 0 4px rgba(37, 95, 200, 0.12);
+      }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 50px;
+        padding: 0 18px;
+        border: 1px solid #163f8d;
+        border-radius: 8px;
+        color: #ffffff;
+        background: var(--blue);
+        font: inherit;
+        font-weight: 650;
+        cursor: pointer;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .button:hover {
+        background: #1d53b4;
+      }
+
+      .status {
+        min-height: 22px;
+        margin-top: 10px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .proof {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 26px;
+        color: #4a5567;
+        font-size: 14px;
+      }
+
+      .proof span {
+        padding: 7px 10px;
+        border: 1px solid #d8e0e8;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.7);
+      }
+
+      .product-shot {
+        position: relative;
+        min-height: 520px;
+        border: 1px solid #cdd7e2;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .app-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+        background: #fbfcfe;
+      }
+
+      .window-dots {
+        display: flex;
+        gap: 6px;
+      }
+
+      .window-dots i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #cbd5df;
+      }
+
+      .pill {
+        padding: 6px 9px;
+        border-radius: 999px;
+        border: 1px solid #d2dbe5;
+        color: #405064;
+        background: #ffffff;
+        font-size: 12px;
+      }
+
+      .app-body {
+        display: grid;
+        grid-template-columns: 170px 1fr;
+        min-height: 470px;
+      }
+
+      .sidebar {
+        padding: 16px;
+        border-right: 1px solid var(--line);
+        background: #f6f8fb;
+      }
+
+      .side-item {
+        height: 34px;
+        margin-bottom: 8px;
+        border-radius: 7px;
+        background: #e8edf3;
+      }
+
+      .side-item:nth-child(1) {
+        background: #d9e6f7;
+      }
+
+      .workspace {
+        padding: 16px;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .toolbar h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 650;
+      }
+
+      .progress {
+        width: 190px;
+        height: 10px;
+        border-radius: 99px;
+        background: #e6ebf1;
+        overflow: hidden;
+      }
+
+      .progress b {
+        display: block;
+        width: 72%;
+        height: 100%;
+        background: var(--green);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .card {
+        border: 1px solid #d8e0e8;
+        border-radius: 8px;
+        background: #ffffff;
+        overflow: hidden;
+      }
+
+      .thumb {
+        height: 108px;
+        background:
+          radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.8), transparent 30%),
+          linear-gradient(135deg, #8fb3d9, #d7b16f 52%, #46636f);
+      }
+
+      .card:nth-child(2) .thumb {
+        background:
+          radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.9), transparent 28%),
+          linear-gradient(135deg, #d8dfe8, #6e8b7f 48%, #253547);
+      }
+
+      .card:nth-child(3) .thumb {
+        background:
+          radial-gradient(circle at 65% 28%, rgba(255, 255, 255, 0.9), transparent 26%),
+          linear-gradient(135deg, #c2a38b, #6e6b9b 50%, #273447);
+      }
+
+      .card-body {
+        padding: 10px;
+      }
+
+      .line {
+        height: 8px;
+        border-radius: 99px;
+        background: #e3e9ef;
+        margin-bottom: 8px;
+      }
+
+      .line.short {
+        width: 68%;
+      }
+
+      .tag-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .tag-row i {
+        width: 42px;
+        height: 18px;
+        border-radius: 99px;
+        background: #edf1f5;
+      }
+
+      .metrics {
+        width: min(1160px, calc(100% - 40px));
+        margin: 8px auto 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .metric {
+        padding: 18px;
+        border-top: 1px solid #d8e0e8;
+      }
+
+      .metric strong {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 21px;
+      }
+
+      .metric span {
+        color: var(--muted);
+        line-height: 1.45;
+      }
+
+      .section {
+        width: min(1160px, calc(100% - 40px));
+        margin: 76px auto 0;
+        display: grid;
+        grid-template-columns: 0.8fr 1.2fr;
+        gap: 36px;
+        align-items: start;
+      }
+
+      .section h2 {
+        margin: 0;
+        font-size: 34px;
+        line-height: 1.08;
+        font-weight: 700;
+      }
+
+      .features {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .feature {
+        padding: 16px;
+        border: 1px solid #d8e0e8;
+        border-radius: 8px;
+        background: #ffffff;
+      }
+
+      .feature h3 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+
+      .feature p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .footer {
+        width: min(1160px, calc(100% - 40px));
+        margin: 80px auto 0;
+        padding: 30px 0 42px;
+        border-top: 1px solid #d8e0e8;
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      @media (max-width: 880px) {
+        .nav-links {
+          display: none;
+        }
+
+        .hero,
+        .section {
+          grid-template-columns: 1fr;
+        }
+
+        .hero {
+          padding-top: 28px;
+        }
+
+        .product-shot {
+          min-height: 460px;
+        }
+
+        .app-body {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          display: none;
+        }
+
+        .metrics,
+        .features {
+          grid-template-columns: 1fr;
+        }
+
+        .signup {
+          grid-template-columns: 1fr;
+        }
+
+        .button {
+          width: 100%;
+        }
+
+        .footer {
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 560px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .card:nth-child(n + 3) {
+          display: none;
+        }
+
+        .toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .progress {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <nav class="nav" aria-label="Primary">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">AC</span>
+          <span>AI Catalog Creator</span>
+        </div>
+        <div class="nav-links">
+          <a href="#workflow" data-track="nav_workflow">Workflow</a>
+          <a href="#product" data-track="nav_product">Product</a>
+          <a href="#signup-form" data-track="nav_contact">Contact</a>
+        </div>
+      </nav>
+
+      <section class="hero">
+        <div>
+          <span class="eyebrow"><span class="dot" aria-hidden="true"></span> Coming soon for creative sellers</span>
+          <h1>AI Catalog Creator</h1>
+          <p class="lead">
+            Turn folders of images and 3D assets into product titles, descriptions, tags, prices, and
+            Shopify-ready exports without hand-writing every listing.
+          </p>
+
+          <form class="signup" id="signup-form" data-signup-endpoint="">
+            <label class="sr-only" for="email" hidden>Email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <button class="button" type="submit">Join the early list</button>
+          </form>
+          <div class="status" id="signup-status" role="status" aria-live="polite"></div>
+
+          <div class="proof" aria-label="Product highlights">
+            <span>Images and 3D assets</span>
+            <span>Local or hosted AI models</span>
+            <span>Shopify CSV export</span>
+          </div>
+        </div>
+
+        <div class="product-shot" aria-label="AI Catalog Creator interface preview">
+          <div class="app-topbar">
+            <div class="window-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="pill">Auto-cataloging 72%</span>
+          </div>
+          <div class="app-body">
+            <aside class="sidebar" aria-hidden="true">
+              <div class="side-item"></div>
+              <div class="side-item"></div>
+              <div class="side-item"></div>
+              <div class="side-item"></div>
+            </aside>
+            <section class="workspace">
+              <div class="toolbar">
+                <h2>Fantasy Props Catalog</h2>
+                <div class="progress" aria-hidden="true"><b></b></div>
+              </div>
+              <div class="grid">
+                <article class="card">
+                  <div class="thumb"></div>
+                  <div class="card-body">
+                    <div class="line"></div>
+                    <div class="line short"></div>
+                    <div class="tag-row"><i></i><i></i><i></i></div>
+                  </div>
+                </article>
+                <article class="card">
+                  <div class="thumb"></div>
+                  <div class="card-body">
+                    <div class="line"></div>
+                    <div class="line short"></div>
+                    <div class="tag-row"><i></i><i></i><i></i></div>
+                  </div>
+                </article>
+                <article class="card">
+                  <div class="thumb"></div>
+                  <div class="card-body">
+                    <div class="line"></div>
+                    <div class="line short"></div>
+                    <div class="tag-row"><i></i><i></i><i></i></div>
+                  </div>
+                </article>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="Launch validation goals">
+        <div class="metric">
+          <strong>1 folder in</strong>
+          <span>Scan product images, JPGs, PNGs, GLB, FBX, OBJ, and more.</span>
+        </div>
+        <div class="metric">
+          <strong>Listings out</strong>
+          <span>Generate editable catalog fields instead of loose AI text.</span>
+        </div>
+        <div class="metric">
+          <strong>Export ready</strong>
+          <span>Ship clean CSVs for Shopify and marketplace workflows.</span>
+        </div>
+      </section>
+
+      <section class="section" id="workflow">
+        <h2>Built for sellers with too many assets and too little listing time.</h2>
+        <div class="features">
+          <article class="feature">
+            <h3>Batch enrichment</h3>
+            <p>Process new files, skip completed items, and keep imperfect rows queued for review.</p>
+          </article>
+          <article class="feature">
+            <h3>3D-aware cataloging</h3>
+            <p>Render turntables through Blender, then describe the model from multiple angles.</p>
+          </article>
+          <article class="feature">
+            <h3>Provider choice</h3>
+            <p>Use OpenRouter, OpenAI, Anthropic, NVIDIA, Ollama, or a local Nemotron endpoint.</p>
+          </article>
+          <article class="feature">
+            <h3>Marketplace exports</h3>
+            <p>Start with Shopify CSV, then expand into Etsy, WooCommerce, Amazon, and stock marketplaces.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="product">
+        <h2>A desktop tool first, with a subscription path later.</h2>
+        <div class="features">
+          <article class="feature">
+            <h3>Tool sale</h3>
+            <p>One-time desktop license for studios, artists, and shop owners who bring their own AI keys.</p>
+          </article>
+          <article class="feature">
+            <h3>Hosted subscription</h3>
+            <p>Monthly plan with cloud queues, team review, managed models, and export integrations.</p>
+          </article>
+          <article class="feature">
+            <h3>Platform add-on</h3>
+            <p>Shopify app or marketplace extension that enriches draft products inside existing workflows.</p>
+          </article>
+          <article class="feature">
+            <h3>Agency workflow</h3>
+            <p>Batch cataloging service for shops sitting on hundreds or thousands of unlisted assets.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>&copy; <span id="year"></span> AI Catalog Creator</span>
+        <span>Early access, product validation, and marketplace workflow research.</span>
+      </footer>
+    </main>
+
+    <script>
+      const STORAGE_KEY = "aicc_waitlist_leads";
+      const ANALYTICS_KEY = "aicc_analytics_events";
+
+      function track(eventName, properties = {}) {
+        const payload = {
+          event: eventName,
+          properties,
+          path: location.pathname,
+          ts: new Date().toISOString(),
+        };
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push(payload);
+        if (typeof window.gtag === "function") {
+          window.gtag("event", eventName, properties);
+        }
+        if (typeof window.plausible === "function") {
+          window.plausible(eventName, { props: properties });
+        }
+        const events = JSON.parse(localStorage.getItem(ANALYTICS_KEY) || "[]");
+        events.push(payload);
+        localStorage.setItem(ANALYTICS_KEY, JSON.stringify(events.slice(-250)));
+      }
+
+      function getStoredLeads() {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      }
+
+      function storeLead(email) {
+        const leads = getStoredLeads();
+        if (!leads.some((lead) => lead.email === email)) {
+          leads.push({ email, source: "coming-soon", createdAt: new Date().toISOString() });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+        }
+      }
+
+      async function submitLead(form, email) {
+        const endpoint = form.dataset.signupEndpoint || window.AICC_SIGNUP_ENDPOINT || "";
+        if (!endpoint) return { storedOnly: true };
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, source: "coming-soon", page: location.href }),
+        });
+        if (!response.ok) throw new Error("Signup endpoint rejected the request.");
+        return { storedOnly: false };
+      }
+
+      document.getElementById("year").textContent = new Date().getFullYear();
+      track("page_view");
+
+      document.querySelectorAll("[data-track]").forEach((item) => {
+        item.addEventListener("click", () => track(item.dataset.track));
+      });
+
+      document.getElementById("signup-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const input = document.getElementById("email");
+        const status = document.getElementById("signup-status");
+        const email = input.value.trim().toLowerCase();
+        if (!email) return;
+
+        status.textContent = "Adding you to the early list...";
+        track("signup_submit", { hasEndpoint: Boolean(form.dataset.signupEndpoint) });
+
+        try {
+          storeLead(email);
+          const result = await submitLead(form, email);
+          status.textContent = result.storedOnly
+            ? "You're on the local preview list. Connect a signup endpoint before launch."
+            : "You're on the list. We'll send the first launch notes soon.";
+          form.reset();
+          track("signup_success", { storedOnly: result.storedOnly });
+        } catch (error) {
+          status.textContent = "You're saved locally, but the signup service did not respond.";
+          track("signup_error", { message: error.message });
+        }
+      });
+    </script>
+  </body>
+</html>
