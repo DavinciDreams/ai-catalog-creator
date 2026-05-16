@@ -71,6 +71,7 @@ export function Toolbar({
   const enrichingCount = assets.filter(
     (a) => a.status === 'enriching' || a.status === 'preparing',
   ).length;
+  const queuedCount = assets.filter((a) => a.status !== 'ready').length;
   const catalogedCount = readyCount + errorCount;
   const scanPercent = scanProgress ? percent(scanProgress.scanned, scanProgress.total) : 100;
   const catalogPercent = percent(catalogedCount, assets.length);
@@ -79,6 +80,10 @@ export function Toolbar({
   const isEnriching = Boolean(
     enrichProgress && enrichProgress.total > 0 && enrichProgress.completed < enrichProgress.total,
   );
+  const resumeSummary =
+    readyCount > 0
+      ? `${readyCount} completed asset${readyCount === 1 ? '' : 's'} will be skipped; ${queuedCount} queued for processing.`
+      : `${queuedCount} asset${queuedCount === 1 ? '' : 's'} queued for processing.`;
 
   return (
     <div className="toolbar-wrap">
@@ -116,7 +121,7 @@ export function Toolbar({
           onClick={onEnrichAll}
           disabled={enrichingCount > 0 || assets.length === 0}
         >
-          {enrichingCount > 0 ? `Enriching... ${enrichingCount}` : `Auto-Catalog ${assets.length} assets`}
+          {enrichingCount > 0 ? `Enriching... ${enrichingCount}` : `Auto-Catalog ${queuedCount} queued`}
         </button>
         <button onClick={onExport} disabled={readyCount === 0}>
           Export
@@ -129,6 +134,10 @@ export function Toolbar({
       </div>
 
       <div className="progress-panel">
+        <div className="resume-note">
+          <span>Resume mode</span>
+          <strong>{resumeSummary}</strong>
+        </div>
         <div className="progress-item">
           <div className="progress-heading">
             <span>{isScanning ? 'Scanning Assets' : 'Scan Complete'}</span>
@@ -155,7 +164,7 @@ export function Toolbar({
           </div>
           <ProgressBar value={isEnriching ? enrichPercent : catalogPercent} />
           <div className="progress-detail">
-            {discoveredCount} pending - {readyCount} ready
+            {discoveredCount} pending - {readyCount} skipped as complete
             {errorCount > 0 ? ` - ${errorCount} errors` : ''}
           </div>
         </div>

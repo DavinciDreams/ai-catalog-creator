@@ -220,6 +220,29 @@ textarea {
   border-radius: 8px;
 }
 
+.resume-note {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.resume-note span {
+  color: var(--accent-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.resume-note strong {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+}
+
 .progress-item {
   min-width: 0;
 }
