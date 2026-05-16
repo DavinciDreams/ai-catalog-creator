@@ -43,6 +43,13 @@ function buildWelcomeEmail({ siteUrl, notifyTo }) {
     .replaceAll('{{unsubscribe_url}}', unsubscribeUrl);
 }
 
+function getSenderAddress() {
+  const configured = String(process.env.SIGNUP_FROM || '').trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured)) return configured;
+  if (/^[^<>]+<[^<>\s@]+@[^<>\s@]+\.[^<>\s@]+>$/.test(configured)) return configured;
+  return 'Catalog Creator <hello@catalogcreator.art>';
+}
+
 async function sendResendEmail(apiKey, payload) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -86,7 +93,7 @@ module.exports = async function handler(req, res) {
   }
 
   const notifyTo = process.env.SIGNUP_NOTIFY_TO || 'leads@catalogcreator.art';
-  const from = process.env.SIGNUP_FROM || 'Catalog Creator <hello@catalogcreator.art>';
+  const from = getSenderAddress();
   const siteUrl = process.env.SITE_URL || 'https://www.catalogcreator.art';
   const submittedAt = new Date().toISOString();
 
