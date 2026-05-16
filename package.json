@@ -16,11 +16,12 @@
     "build:main": "tsc -p tsconfig.main.json",
     "start": "node scripts/launch-electron.cjs .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.main.json",
+    "postinstall": "electron-builder install-app-deps",
     "package": "npm run build && electron-builder",
     "lint:fix": "echo \"lint not configured yet\""
   },
   "dependencies": {
-    "better-sqlite3": "^11.5.0",
+    "better-sqlite3": "^12.10.0",
     "chokidar": "^4.0.1",
     "exceljs": "^4.4.0",
     "mime-types": "^2.1.35",
