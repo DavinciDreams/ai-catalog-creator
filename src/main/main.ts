@@ -4,12 +4,21 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { randomUUID as uuid } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
-import { openAppDb, projectQueries, assetQueries, catalogQueries, settingsQueries } from './db';
+import {
+  openAppDb,
+  projectQueries,
+  productQueries,
+  variantQueries,
+  variantCatalogQueries,
+  assetQueries,
+  catalogQueries,
+  settingsQueries,
+} from './db';
 import { AssetScanner } from './scanner';
 import { KeyStore } from './keystore';
 import { createProvider, PROVIDER_META, getProviderMeta } from './providers/registry';
-import { enrichAll, enrichOne } from './enrichment';
-import { exportGenericCsv, type ExportRow } from './exporters/csv';
+import { enrichAll, enrichOneProduct } from './enrichment';
+import { exportGenericCsv, type ExportRow, type ExportVariant } from './exporters/csv';
 import { exportShopifyCsv } from './exporters/shopify';
 import { exportXlsx } from './exporters/xlsx';
 import { describeMissingShopifyFields, isShopifyReady } from './catalogQuality';
@@ -34,11 +43,11 @@ const activeScanners = new Map<string, AssetScanner>();
 function reconcileCatalogReadiness(projectId: string): void {
   if (!appDb) return;
   const db = appDb.db;
-  for (const asset of assetQueries.listByProject(db, projectId)) {
-    if (asset.status !== 'ready') continue;
-    const entry = catalogQueries.getByAssetId(db, asset.id);
+  for (const product of productQueries.listByProject(db, projectId)) {
+    if (product.status !== 'ready') continue;
+    const entry = catalogQueries.getByProductId(db, product.id);
     if (!isShopifyReady(entry)) {
-      assetQueries.updateStatus(db, asset.id, 'error', describeMissingShopifyFields(entry));
+      productQueries.updateStatus(db, product.id, 'error', describeMissingShopifyFields(entry));
     }
   }
 }
@@ -122,26 +131,30 @@ function registerIpc(): void {
     return result.filePaths[0];
   });
 
-  ipcMain.handle(IPC.project.create, async (_e, name: string, assetsFolder: string) => {
-    if (!fs.existsSync(assetsFolder)) {
-      throw new Error(`Folder does not exist: ${assetsFolder}`);
-    }
-    const id = uuid();
-    const now = Date.now();
-    const project: Project = {
-      id,
-      name,
-      assetsFolder,
-      thumbnailFolder: path.join(getThumbnailRoot(), id),
-      dbPath: '',
-      activeProvider: 'ollama',
-      activeModel: getProviderMeta('ollama').defaultModel,
-      createdAt: now,
-      lastOpenedAt: now,
-    };
-    projectQueries.insert(db, project);
-    return project;
-  });
+  ipcMain.handle(
+    IPC.project.create,
+    async (_e, name: string, assetsFolder: string, imagesOnly: boolean) => {
+      if (!fs.existsSync(assetsFolder)) {
+        throw new Error(`Folder does not exist: ${assetsFolder}`);
+      }
+      const id = uuid();
+      const now = Date.now();
+      const project: Project = {
+        id,
+        name,
+        assetsFolder,
+        thumbnailFolder: path.join(getThumbnailRoot(), id),
+        dbPath: '',
+        activeProvider: 'ollama',
+        activeModel: getProviderMeta('ollama').defaultModel,
+        imagesOnly: Boolean(imagesOnly),
+        createdAt: now,
+        lastOpenedAt: now,
+      };
+      projectQueries.insert(db, project);
+      return project;
+    },
+  );
 
   ipcMain.handle(IPC.project.open, async (_e, projectId: string) => {
     const p = projectQueries.getById(db, projectId);
@@ -163,6 +176,33 @@ function registerIpc(): void {
     },
   );
 
+  ipcMain.handle(
+    IPC.project.setImagesOnly,
+    async (_e, projectId: string, imagesOnly: boolean) => {
+      projectQueries.updateImagesOnly(db, projectId, Boolean(imagesOnly));
+      const p = projectQueries.getById(db, projectId);
+      if (!p) throw new Error('Project not found');
+      // If a scanner is running for this project, restart it under the new mode so
+      // existing 3D files get dropped (or picked up) on the next scan.
+      const existing = activeScanners.get(projectId);
+      if (existing) {
+        await existing.stop();
+        activeScanners.delete(projectId);
+        const scanner = new AssetScanner({
+          projectId,
+          rootFolder: p.assetsFolder,
+          db,
+          imagesOnly: p.imagesOnly,
+          onProgress: (sp: ScanProgress) => broadcast(IPC.scan.onProgress, sp),
+        });
+        activeScanners.set(projectId, scanner);
+        await scanner.fullScan();
+        scanner.startWatching();
+      }
+      return p;
+    },
+  );
+
   ipcMain.handle(IPC.scan.start, async (_e, projectId: string) => {
     const project = projectQueries.getById(db, projectId);
     if (!project) throw new Error('Project not found');
@@ -172,9 +212,8 @@ function registerIpc(): void {
       projectId,
       rootFolder: project.assetsFolder,
       db,
+      imagesOnly: project.imagesOnly,
       onProgress: (p: ScanProgress) => broadcast(IPC.scan.onProgress, p),
-      onAssetAdded: () => {},
-      onAssetRemoved: () => {},
     });
     activeScanners.set(projectId, scanner);
     await scanner.fullScan();
@@ -189,36 +228,147 @@ function registerIpc(): void {
     }
   });
 
-  ipcMain.handle(IPC.assets.list, async (_e, projectId: string) => {
+  ipcMain.handle(IPC.products.list, async (_e, projectId: string) => {
     reconcileCatalogReadiness(projectId);
-    return assetQueries.listByProject(db, projectId);
+    return productQueries.listByProject(db, projectId);
   });
 
-  ipcMain.handle(IPC.assets.get, async (_e, assetId: string) =>
-    assetQueries.getById(db, assetId),
+  ipcMain.handle(IPC.products.get, async (_e, productId: string) =>
+    productQueries.getById(db, productId),
   );
 
-  ipcMain.handle(IPC.assets.delete, async (_e, assetId: string) => {
-    assetQueries.ignoreAndDeleteById(db, assetId);
+  ipcMain.handle(IPC.products.delete, async (_e, productId: string) => {
+    assetQueries.ignoreAndDeleteProduct(db, productId);
   });
 
-  ipcMain.handle(IPC.assets.getThumbnailDataUrl, async (_e, assetId: string) => {
-    const asset = assetQueries.getById(db, assetId);
-    if (!asset?.thumbnailPath || !fs.existsSync(asset.thumbnailPath)) return null;
-    const buf = fs.readFileSync(asset.thumbnailPath);
-    const ext = path.extname(asset.thumbnailPath).toLowerCase();
-    const mime = ext === '.png' ? 'image/png' : 'image/jpeg';
+  ipcMain.handle(IPC.products.listAssets, async (_e, productId: string) =>
+    assetQueries.listByProduct(db, productId),
+  );
+
+  ipcMain.handle(IPC.products.listVariants, async (_e, productId: string) =>
+    variantQueries.listByProduct(db, productId),
+  );
+
+  ipcMain.handle(IPC.products.listSuggestedSiblings, async (_e, productId: string) => {
+    const product = productQueries.getById(db, productId);
+    if (!product || !product.variantSuggestionKey) return [];
+    const all = productQueries.listBySuggestionKey(
+      db,
+      product.projectId,
+      product.variantSuggestionKey,
+    );
+    return all.filter((p) => p.id !== productId);
+  });
+
+  ipcMain.handle(
+    IPC.products.mergeAsVariants,
+    async (
+      _e,
+      keeperProductId: string,
+      siblingProductIds: string[],
+      optionName: string,
+    ) => {
+      const keeper = productQueries.getById(db, keeperProductId);
+      if (!keeper) throw new Error('Keeper product not found');
+      if (siblingProductIds.length === 0) return keeper;
+
+      // Build target option name(s). For now we support a single option dimension
+      // ("Material", "Color", etc.) since auto-detection only finds one differing token.
+      const finalOptionNames =
+        keeper.optionNames.length > 0 ? keeper.optionNames : [optionName.trim() || 'Variant'];
+
+      const tx = db.transaction(() => {
+        // 1. Promote the keeper to have an option dimension and back-fill its existing variant(s).
+        productQueries.updateOptionNames(db, keeper.id, finalOptionNames);
+        const keeperVariants = variantQueries.listByProduct(db, keeper.id);
+        const lastNameToken = (name: string): string => {
+          const tokens = name.trim().split(/\s+/);
+          return tokens[tokens.length - 1] || name;
+        };
+        for (const v of keeperVariants) {
+          if (v.optionValues.length === 0) {
+            variantQueries.reparent(db, v.id, keeper.id, v.position, [
+              lastNameToken(keeper.name),
+            ]);
+          }
+        }
+
+        // 2. Move every sibling's variants + assets onto the keeper.
+        let nextPosition = keeperVariants.length;
+        for (const siblingId of siblingProductIds) {
+          const sibling = productQueries.getById(db, siblingId);
+          if (!sibling) continue;
+          const siblingVariants = variantQueries.listByProduct(db, sibling.id);
+          for (const sv of siblingVariants) {
+            variantQueries.reparent(db, sv.id, keeper.id, nextPosition, [
+              lastNameToken(sibling.name),
+            ]);
+            nextPosition += 1;
+          }
+          // Reparent all assets (including product-level docs) onto the keeper.
+          assetQueries.reparentByProduct(db, sibling.id, keeper.id);
+          // Delete sibling product (catalog + variant_catalog cascade via FK).
+          productQueries.deleteById(db, sibling.id);
+        }
+
+        // 3. Clear any remaining suggestion key on the keeper — the suggestion has been resolved.
+        if (keeper.variantSuggestionKey) {
+          productQueries.clearVariantSuggestionForGroup(db, keeper.variantSuggestionKey);
+        }
+      });
+      tx();
+
+      const fresh = productQueries.getById(db, keeperProductId);
+      if (!fresh) throw new Error('Merge succeeded but keeper not found afterward');
+      return fresh;
+    },
+  );
+
+  ipcMain.handle(IPC.products.getThumbnailDataUrl, async (_e, productId: string) => {
+    // Strategy: use the first variant's preview asset if any; else its primary asset's thumbnailPath;
+    // else any preview/additional view asset on the product.
+    const variants = variantQueries.listByProduct(db, productId);
+    if (variants.length === 0) return null;
+    const v0 = variants[0];
+    const preview = v0.previewAssetId ? assetQueries.getById(db, v0.previewAssetId) : null;
+    let candidatePath: string | null = null;
+    if (preview && preview.kind === 'image' && fs.existsSync(preview.absolutePath)) {
+      candidatePath = preview.absolutePath;
+    } else {
+      const primary = assetQueries.getById(db, v0.primaryAssetId);
+      if (primary?.thumbnailPath && fs.existsSync(primary.thumbnailPath)) {
+        candidatePath = primary.thumbnailPath;
+      } else {
+        // Look for any usable image on the product
+        const productAssets = assetQueries.listByProduct(db, productId);
+        const fallback = productAssets.find(
+          (a) =>
+            a.kind === 'image' &&
+            (a.role === 'preview_image' || a.role === 'additional_view' || a.role === 'primary_image' || a.role === 'turntable_render') &&
+            fs.existsSync(a.absolutePath),
+        );
+        if (fallback) candidatePath = fallback.absolutePath;
+      }
+    }
+    if (!candidatePath) return null;
+    const buf = fs.readFileSync(candidatePath);
+    const ext = path.extname(candidatePath).toLowerCase();
+    const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
     return `data:${mime};base64,${buf.toString('base64')}`;
   });
 
-  ipcMain.handle(IPC.catalog.get, async (_e, assetId: string) =>
-    catalogQueries.getByAssetId(db, assetId),
+  ipcMain.handle(IPC.catalog.get, async (_e, productId: string) =>
+    catalogQueries.getByProductId(db, productId),
   );
 
   ipcMain.handle(IPC.catalog.update, async (_e, entry) => {
     catalogQueries.upsert(db, { ...entry, editedByUser: true });
-    return catalogQueries.getByAssetId(db, entry.assetId);
+    return catalogQueries.getByProductId(db, entry.productId);
   });
+
+  ipcMain.handle(IPC.catalog.listVariantEntries, async (_e, productId: string) =>
+    variantCatalogQueries.listByProduct(db, productId),
+  );
 
   ipcMain.handle(IPC.catalog.enrichAll, async (_e, projectId: string) => {
     const project = projectQueries.getById(db, projectId);
@@ -233,13 +383,13 @@ function registerIpc(): void {
       provider,
       model: project.activeModel,
       thumbnailRoot: getThumbnailRoot(),
-      blenderScriptPath: getBlenderScriptPath(),
+      blenderScriptPath: project.imagesOnly ? '' : getBlenderScriptPath(),
       concurrency: getEnrichmentConcurrency(project.activeProvider),
       onProgress: (p: EnrichmentProgress) => broadcast(IPC.catalog.onEnrichmentProgress, p),
     }).catch((err) => {
       broadcast(IPC.catalog.onEnrichmentProgress, {
         projectId,
-        assetId: '',
+        productId: '',
         status: 'error',
         message: (err as Error).message,
         completed: 0,
@@ -248,26 +398,26 @@ function registerIpc(): void {
     });
   });
 
-  ipcMain.handle(IPC.catalog.enrichOne, async (_e, assetId: string) => {
-    const asset = assetQueries.getById(db, assetId);
-    if (!asset) throw new Error('Asset not found');
-    const project = projectQueries.getById(db, asset.projectId);
+  ipcMain.handle(IPC.catalog.enrichOne, async (_e, productId: string) => {
+    const product = productQueries.getById(db, productId);
+    if (!product) throw new Error('Product not found');
+    const project = projectQueries.getById(db, product.projectId);
     if (!project) throw new Error('Project not found');
     const provider = createProvider(project.activeProvider, {
       getApiKey: (id) => ks.getKey(id),
       getOllamaBaseUrl,
     });
-    return enrichOne(
+    return enrichOneProduct(
       {
         db,
         project,
         provider,
         model: project.activeModel,
         thumbnailRoot: getThumbnailRoot(),
-        blenderScriptPath: getBlenderScriptPath(),
+        blenderScriptPath: project.imagesOnly ? '' : getBlenderScriptPath(),
         onProgress: (p) => broadcast(IPC.catalog.onEnrichmentProgress, p),
       },
-      assetId,
+      productId,
     );
   });
 
@@ -359,11 +509,20 @@ function registerIpc(): void {
 
   function gatherRows(projectId: string): ExportRow[] {
     reconcileCatalogReadiness(projectId);
-    const assets = assetQueries.listByProject(db, projectId);
-    return assets.map((asset) => ({
-      asset,
-      entry: catalogQueries.getByAssetId(db, asset.id),
-    }));
+    const products = productQueries.listByProject(db, projectId);
+    return products.map((product) => {
+      const variants = variantQueries.listByProduct(db, product.id);
+      const exportVariants: ExportVariant[] = variants.map((v) => ({
+        variant: v,
+        variantEntry: variantCatalogQueries.getByVariantId(db, v.id),
+        assets: assetQueries.listByVariant(db, v.id),
+      }));
+      return {
+        product,
+        entry: catalogQueries.getByProductId(db, product.id),
+        variants: exportVariants,
+      };
+    });
   }
 
   ipcMain.handle(IPC.export.csv, async (_e, projectId: string, outPath: string) => {
@@ -411,3 +570,6 @@ app.on('activate', () => {
     void createMainWindow();
   }
 });
+
+// Reference isDev so it isn't tree-shaken; the build process may use it later.
+void isDev;

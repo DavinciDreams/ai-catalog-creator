@@ -1,19 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import type { Asset, CatalogEntry } from '../../shared/types';
+import type {
+  Asset,
+  CatalogEntry,
+  Product,
+  Variant,
+  VariantCatalogEntry,
+} from '../../shared/types';
 
 interface Props {
-  asset: Asset;
+  product: Product;
   entry: CatalogEntry | null;
   onEnrich: () => void;
   onSave: (entry: CatalogEntry) => void;
   onDelete: () => void;
+  onMerged?: () => void;
 }
 
-function emptyEntry(asset: Asset): CatalogEntry {
+function emptyEntry(product: Product): CatalogEntry {
   return {
-    assetId: asset.id,
-    title: '',
-    handle: '',
+    productId: product.id,
+    title: product.name,
+    handle: product.handle,
     shortDescription: '',
     longDescription: '',
     category: '',
@@ -32,25 +39,79 @@ function emptyEntry(asset: Asset): CatalogEntry {
   };
 }
 
-export function AssetDetail({ asset, entry, onEnrich, onSave, onDelete }: Props): JSX.Element {
-  const [draft, setDraft] = useState<CatalogEntry>(entry ?? emptyEntry(asset));
+export function ProductDetail({
+  product,
+  entry,
+  onEnrich,
+  onSave,
+  onDelete,
+  onMerged,
+}: Props): JSX.Element {
+  const [draft, setDraft] = useState<CatalogEntry>(entry ?? emptyEntry(product));
+  const [variants, setVariants] = useState<Variant[]>([]);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [variantEntries, setVariantEntries] = useState<VariantCatalogEntry[]>([]);
+  const [siblings, setSiblings] = useState<Product[]>([]);
+  const [selectedSiblings, setSelectedSiblings] = useState<Set<string>>(new Set());
+  const [optionName, setOptionName] = useState<string>('Variant');
+  const [merging, setMerging] = useState(false);
 
   useEffect(() => {
-    setDraft(entry ?? emptyEntry(asset));
-  }, [asset.id, entry]);
+    setDraft(entry ?? emptyEntry(product));
+  }, [product.id, entry]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      window.api.products.listVariants(product.id),
+      window.api.products.listAssets(product.id),
+      window.api.catalog.listVariantEntries(product.id),
+      window.api.products.listSuggestedSiblings(product.id),
+    ]).then(([vs, as, ves, sibs]) => {
+      if (cancelled) return;
+      setVariants(vs);
+      setAssets(as);
+      setVariantEntries(ves);
+      setSiblings(sibs);
+      setSelectedSiblings(new Set(sibs.map((s) => s.id)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [product.id, product.updatedAt]);
+
+  const doMerge = async () => {
+    if (selectedSiblings.size === 0) return;
+    setMerging(true);
+    try {
+      await window.api.products.mergeAsVariants(
+        product.id,
+        Array.from(selectedSiblings),
+        optionName.trim() || 'Variant',
+      );
+      onMerged?.();
+    } catch (e) {
+      alert(`Merge failed: ${(e as Error).message}`);
+    } finally {
+      setMerging(false);
+    }
+  };
 
   const update = <K extends keyof CatalogEntry>(key: K, value: CatalogEntry[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
+  const variantEntryByVariantId = new Map(variantEntries.map((ve) => [ve.variantId, ve]));
+
   return (
     <div className="detail">
-      <h3>{asset.filename}</h3>
+      <h3>{product.name}</h3>
       <div className="meta">
-        {asset.kind} · {Math.round(asset.sizeBytes / 1024).toLocaleString()} KB ·{' '}
-        <span className={`status-badge status-${asset.status}`}>{asset.status}</span>
+        {product.kind} · {variants.length} variant{variants.length === 1 ? '' : 's'} ·{' '}
+        {assets.length} file{assets.length === 1 ? '' : 's'} ·{' '}
+        <span className={`status-badge status-${product.status}`}>{product.status}</span>
       </div>
 
-      {asset.errorMessage && (
+      {product.errorMessage && (
         <div
           style={{
             background: '#341b22',
@@ -61,7 +122,76 @@ export function AssetDetail({ asset, entry, onEnrich, onSave, onDelete }: Props)
             fontSize: 12,
           }}
         >
-          {asset.errorMessage}
+          {product.errorMessage}
+        </div>
+      )}
+
+      {siblings.length > 0 && (
+        <div
+          style={{
+            background: '#1a2540',
+            border: '1px solid #2a3354',
+            borderRadius: 6,
+            padding: 12,
+            marginBottom: 12,
+            fontSize: 13,
+          }}
+        >
+          <div style={{ fontWeight: 600, marginBottom: 8 }}>
+            Looks like variants of the same product
+          </div>
+          <div style={{ color: 'var(--text-dim)', fontSize: 12, marginBottom: 8 }}>
+            Other products in this folder share a name pattern with "{product.name}". Merge them as
+            variants of one Shopify product?
+          </div>
+          <div style={{ marginBottom: 8 }}>
+            {siblings.map((s) => (
+              <label
+                key={s.id}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 0' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedSiblings.has(s.id)}
+                  onChange={(e) => {
+                    const next = new Set(selectedSiblings);
+                    if (e.target.checked) next.add(s.id);
+                    else next.delete(s.id);
+                    setSelectedSiblings(next);
+                  }}
+                />
+                <span>{s.name}</span>
+              </label>
+            ))}
+          </div>
+          <div className="form-row" style={{ marginBottom: 8 }}>
+            <label>Option name</label>
+            <input
+              value={optionName}
+              onChange={(e) => setOptionName(e.target.value)}
+              placeholder="e.g. Material, Color, Size"
+            />
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              className="primary"
+              onClick={() => void doMerge()}
+              disabled={merging || selectedSiblings.size === 0}
+            >
+              {merging
+                ? 'Merging…'
+                : `Merge ${selectedSiblings.size} into "${product.name}"`}
+            </button>
+            <button
+              onClick={() => {
+                setSiblings([]);
+                setSelectedSiblings(new Set());
+              }}
+              disabled={merging}
+            >
+              Keep separate
+            </button>
+          </div>
         </div>
       )}
 
@@ -156,6 +286,38 @@ export function AssetDetail({ asset, entry, onEnrich, onSave, onDelete }: Props)
         />
       </div>
 
+      <details style={{ marginTop: 16 }}>
+        <summary style={{ cursor: 'pointer', color: 'var(--text-dim)', fontSize: 13 }}>
+          Files in this product ({assets.length})
+        </summary>
+        <ul style={{ paddingLeft: 16, marginTop: 8, fontSize: 12, color: 'var(--text-dim)' }}>
+          {assets.map((a) => (
+            <li key={a.id}>
+              <code>{a.role}</code> — {a.filename}
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      {variants.length > 1 && (
+        <details style={{ marginTop: 8 }} open>
+          <summary style={{ cursor: 'pointer', color: 'var(--text-dim)', fontSize: 13 }}>
+            Variants ({variants.length})
+          </summary>
+          <ul style={{ paddingLeft: 16, marginTop: 8, fontSize: 12, color: 'var(--text-dim)' }}>
+            {variants.map((v) => {
+              const ve = variantEntryByVariantId.get(v.id);
+              return (
+                <li key={v.id} style={{ marginBottom: 6 }}>
+                  <strong>{v.optionValues.join(' / ') || 'Default'}</strong>
+                  {ve?.shortDescription ? ` — ${ve.shortDescription}` : ''}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+
       {entry && (
         <div className="meta" style={{ marginTop: 12 }}>
           Generated by {entry.llmProvider}/{entry.llmModel}
@@ -166,3 +328,6 @@ export function AssetDetail({ asset, entry, onEnrich, onSave, onDelete }: Props)
     </div>
   );
 }
+
+// Back-compat alias for the previous component name during transition.
+export const AssetDetail = ProductDetail;

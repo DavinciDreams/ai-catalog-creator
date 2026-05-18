@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import type {
-  Asset,
   EnrichmentProgress,
+  Product,
   Project,
   ProviderId,
   ScanProgress,
@@ -9,11 +9,12 @@ import type {
 
 interface Props {
   project: Project;
-  assets: Asset[];
+  products: Product[];
   scanProgress: ScanProgress | null;
   enrichProgress: EnrichmentProgress | null;
   onEnrichAll: () => void;
   onSetProvider: (providerId: string, model: string) => void;
+  onSetImagesOnly: (imagesOnly: boolean) => void;
   onExport: () => void;
   refreshToken: number;
 }
@@ -42,11 +43,12 @@ function ProgressBar({ value }: { value: number }): JSX.Element {
 
 export function Toolbar({
   project,
-  assets,
+  products,
   scanProgress,
   enrichProgress,
   onEnrichAll,
   onSetProvider,
+  onSetImagesOnly,
   onExport,
   refreshToken,
 }: Props): JSX.Element {
@@ -65,16 +67,16 @@ export function Toolbar({
     });
   }, [project.activeProvider, project.activeModel]);
 
-  const readyCount = assets.filter((a) => a.status === 'ready').length;
-  const errorCount = assets.filter((a) => a.status === 'error').length;
-  const discoveredCount = assets.filter((a) => a.status === 'discovered').length;
-  const enrichingCount = assets.filter(
-    (a) => a.status === 'enriching' || a.status === 'preparing',
+  const readyCount = products.filter((p) => p.status === 'ready').length;
+  const errorCount = products.filter((p) => p.status === 'error').length;
+  const discoveredCount = products.filter((p) => p.status === 'discovered').length;
+  const enrichingCount = products.filter(
+    (p) => p.status === 'enriching' || p.status === 'preparing',
   ).length;
-  const queuedCount = assets.filter((a) => a.status !== 'ready').length;
+  const queuedCount = products.filter((p) => p.status !== 'ready').length;
   const catalogedCount = readyCount + errorCount;
   const scanPercent = scanProgress ? percent(scanProgress.scanned, scanProgress.total) : 100;
-  const catalogPercent = percent(catalogedCount, assets.length);
+  const catalogPercent = percent(catalogedCount, products.length);
   const enrichPercent = enrichProgress ? percent(enrichProgress.completed, enrichProgress.total) : 0;
   const isScanning = Boolean(scanProgress?.currentFile);
   const isEnriching = Boolean(
@@ -82,8 +84,8 @@ export function Toolbar({
   );
   const resumeSummary =
     readyCount > 0
-      ? `${readyCount} completed asset${readyCount === 1 ? '' : 's'} will be skipped; ${queuedCount} queued for processing.`
-      : `${queuedCount} asset${queuedCount === 1 ? '' : 's'} queued for processing.`;
+      ? `${readyCount} completed product${readyCount === 1 ? '' : 's'} will be skipped; ${queuedCount} queued for processing.`
+      : `${queuedCount} product${queuedCount === 1 ? '' : 's'} queued for processing.`;
 
   return (
     <div className="toolbar-wrap">
@@ -119,16 +121,36 @@ export function Toolbar({
         <button
           className="primary"
           onClick={onEnrichAll}
-          disabled={enrichingCount > 0 || assets.length === 0}
+          disabled={enrichingCount > 0 || products.length === 0}
         >
-          {enrichingCount > 0 ? `Enriching... ${enrichingCount}` : `Auto-Catalog ${queuedCount} queued`}
+          {enrichingCount > 0
+            ? `Enriching... ${enrichingCount}`
+            : `Auto-Catalog ${queuedCount} queued`}
         </button>
         <button onClick={onExport} disabled={readyCount === 0}>
           Export
         </button>
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            fontSize: 12,
+            color: 'var(--text-dim)',
+            marginLeft: 8,
+          }}
+          title="Skip 3D model files and never invoke Blender for this catalog."
+        >
+          <input
+            type="checkbox"
+            checked={project.imagesOnly}
+            onChange={(e) => onSetImagesOnly(e.target.checked)}
+          />
+          Images only
+        </label>
         <div className="spacer" />
         <div className="status">
-          {assets.length} assets - {readyCount} ready
+          {products.length} products - {readyCount} ready
           {errorCount > 0 ? ` - ${errorCount} errors` : ''}
         </div>
       </div>
@@ -140,26 +162,26 @@ export function Toolbar({
         </div>
         <div className="progress-item">
           <div className="progress-heading">
-            <span>{isScanning ? 'Scanning Assets' : 'Scan Complete'}</span>
+            <span>{isScanning ? 'Scanning Files' : 'Scan Complete'}</span>
             <strong>
               {scanProgress
                 ? `${scanProgress.scanned}/${scanProgress.total}`
-                : `${assets.length}/${assets.length}`}
+                : `${products.length} products`}
             </strong>
           </div>
           <ProgressBar value={scanPercent} />
           <div className="progress-detail">
-            {isScanning ? scanProgress?.currentFile : `${assets.length} supported assets found`}
+            {isScanning ? scanProgress?.currentFile : `${products.length} products grouped`}
           </div>
         </div>
 
         <div className="progress-item">
           <div className="progress-heading">
-            <span>{isEnriching ? 'Cataloging Assets' : 'Catalog Progress'}</span>
+            <span>{isEnriching ? 'Cataloging Products' : 'Catalog Progress'}</span>
             <strong>
               {isEnriching && enrichProgress
                 ? `${enrichProgress.completed}/${enrichProgress.total}`
-                : `${catalogedCount}/${assets.length}`}
+                : `${catalogedCount}/${products.length}`}
             </strong>
           </div>
           <ProgressBar value={isEnriching ? enrichPercent : catalogPercent} />

@@ -1,26 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
-  Asset,
   CatalogEntry,
   EnrichmentProgress,
+  Product,
   Project,
   ScanProgress,
 } from '../shared/types';
 import { ProjectSidebar } from './components/ProjectSidebar';
-import { AssetGrid } from './components/AssetGrid';
-import { AssetDetail } from './components/AssetDetail';
+import { ProductGrid } from './components/AssetGrid';
+import { ProductDetail } from './components/AssetDetail';
 import { ProvidersModal } from './components/ProvidersModal';
 import { ExportModal } from './components/ExportModal';
 import { Toolbar } from './components/Toolbar';
 import { StartupSetupModal } from './components/StartupSetupModal';
 
-type AssetFilter = 'all' | 'processed' | 'not-processed';
+type ProductFilter = 'all' | 'processed' | 'not-processed';
 
 export function App(): JSX.Element {
   const [projects, setProjects] = useState<Project[]>([]);
   const [activeProject, setActiveProject] = useState<Project | null>(null);
-  const [assets, setAssets] = useState<Asset[]>([]);
-  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
   const [scanProgress, setScanProgress] = useState<ScanProgress | null>(null);
   const [enrichProgress, setEnrichProgress] = useState<EnrichmentProgress | null>(null);
@@ -28,7 +28,7 @@ export function App(): JSX.Element {
   const [showExport, setShowExport] = useState(false);
   const [providerRefreshToken, setProviderRefreshToken] = useState(0);
   const [catalogCreateStatus, setCatalogCreateStatus] = useState<string | null>(null);
-  const [assetFilter, setAssetFilter] = useState<AssetFilter>('all');
+  const [productFilter, setProductFilter] = useState<ProductFilter>('all');
   const [showStartupSetup, setShowStartupSetup] = useState(
     () => window.localStorage.getItem('aiCatalogCreator.startupSetupComplete') !== 'true',
   );
@@ -36,6 +36,7 @@ export function App(): JSX.Element {
     folder: string;
     defaultName: string;
     name: string;
+    imagesOnly: boolean;
   } | null>(null);
 
   const refreshProjects = useCallback(async () => {
@@ -43,9 +44,9 @@ export function App(): JSX.Element {
     setProjects(list);
   }, []);
 
-  const refreshAssets = useCallback(async (projectId: string) => {
-    const list = await window.api.assets.list(projectId);
-    setAssets(list);
+  const refreshProducts = useCallback(async (projectId: string) => {
+    const list = await window.api.products.list(projectId);
+    setProducts(list);
   }, []);
 
   useEffect(() => {
@@ -56,15 +57,15 @@ export function App(): JSX.Element {
     const off1 = window.api.scan.onProgress((p) => {
       setScanProgress(p);
       if (activeProject && p.projectId === activeProject.id) {
-        void refreshAssets(activeProject.id);
+        void refreshProducts(activeProject.id);
       }
     });
     const off2 = window.api.catalog.onEnrichmentProgress((p) => {
       setEnrichProgress(p);
       if (activeProject && p.projectId === activeProject.id) {
-        void refreshAssets(activeProject.id);
-        if (selectedAssetId && p.assetId === selectedAssetId && p.status === 'ready') {
-          void window.api.catalog.get(selectedAssetId).then(setSelectedEntry);
+        void refreshProducts(activeProject.id);
+        if (selectedProductId && p.productId === selectedProductId && p.status === 'ready') {
+          void window.api.catalog.get(selectedProductId).then(setSelectedEntry);
         }
       }
     });
@@ -72,15 +73,15 @@ export function App(): JSX.Element {
       off1();
       off2();
     };
-  }, [activeProject, refreshAssets, selectedAssetId]);
+  }, [activeProject, refreshProducts, selectedProductId]);
 
   useEffect(() => {
-    if (selectedAssetId) {
-      void window.api.catalog.get(selectedAssetId).then(setSelectedEntry);
+    if (selectedProductId) {
+      void window.api.catalog.get(selectedProductId).then(setSelectedEntry);
     } else {
       setSelectedEntry(null);
     }
-  }, [selectedAssetId]);
+  }, [selectedProductId]);
 
   const handleCreateProject = useCallback(async () => {
     try {
@@ -92,7 +93,9 @@ export function App(): JSX.Element {
       }
       const parts = folder.split(/[\\/]/).filter(Boolean);
       const defaultName = parts[parts.length - 1] || 'Untitled Catalog';
-      setPendingCatalog({ folder, defaultName, name: defaultName });
+      const savedMode = window.localStorage.getItem('aiCatalogCreator.assetMode');
+      const imagesOnly = savedMode === 'images';
+      setPendingCatalog({ folder, defaultName, name: defaultName, imagesOnly });
       setCatalogCreateStatus(null);
     } catch (e) {
       alert(`Could not create catalog: ${(e as Error).message}`);
@@ -102,37 +105,41 @@ export function App(): JSX.Element {
 
   const handleConfirmCreateProject = useCallback(async () => {
     if (!pendingCatalog) return;
-    const { folder, defaultName, name } = pendingCatalog;
+    const { folder, defaultName, name, imagesOnly } = pendingCatalog;
     try {
       setCatalogCreateStatus('Creating catalog...');
-      const proj = await window.api.project.create(name.trim() || defaultName, folder);
+      const proj = await window.api.project.create(
+        name.trim() || defaultName,
+        folder,
+        imagesOnly,
+      );
       setPendingCatalog(null);
       await refreshProjects();
       setActiveProject(proj);
-      setSelectedAssetId(null);
+      setSelectedProductId(null);
       setCatalogCreateStatus('Scanning assets...');
       try {
         await window.api.scan.start(proj.id);
       } catch (e) {
         alert(`Catalog was created, but scanning failed: ${(e as Error).message}`);
       }
-      await refreshAssets(proj.id);
+      await refreshProducts(proj.id);
     } catch (e) {
       alert(`Could not create catalog: ${(e as Error).message}`);
     } finally {
       setCatalogCreateStatus(null);
     }
-  }, [pendingCatalog, refreshAssets, refreshProjects]);
+  }, [pendingCatalog, refreshProducts, refreshProjects]);
 
   const handleOpenProject = useCallback(
     async (projectId: string) => {
       const proj = await window.api.project.open(projectId);
       setActiveProject(proj);
-      setSelectedAssetId(null);
-      await refreshAssets(proj.id);
+      setSelectedProductId(null);
+      await refreshProducts(proj.id);
       await window.api.scan.start(proj.id);
     },
-    [refreshAssets],
+    [refreshProducts],
   );
 
   const handleEnrichAll = useCallback(async () => {
@@ -140,9 +147,9 @@ export function App(): JSX.Element {
     await window.api.catalog.enrichAll(activeProject.id);
   }, [activeProject]);
 
-  const handleEnrichOne = useCallback(async (assetId: string) => {
+  const handleEnrichOne = useCallback(async (productId: string) => {
     try {
-      await window.api.catalog.enrichOne(assetId);
+      await window.api.catalog.enrichOne(productId);
     } catch (e) {
       alert(`Enrichment failed: ${(e as Error).message}`);
     }
@@ -153,22 +160,22 @@ export function App(): JSX.Element {
     setSelectedEntry(updated);
   }, []);
 
-  const selectedAsset = useMemo(
-    () => assets.find((a) => a.id === selectedAssetId) ?? null,
-    [assets, selectedAssetId],
+  const selectedProduct = useMemo(
+    () => products.find((p) => p.id === selectedProductId) ?? null,
+    [products, selectedProductId],
   );
 
-  const handleDeleteAsset = useCallback(async () => {
-    if (!activeProject || !selectedAsset) return;
+  const handleDeleteProduct = useCallback(async () => {
+    if (!activeProject || !selectedProduct) return;
     const confirmed = window.confirm(
-      `Remove "${selectedAsset.filename}" from this catalog?\n\nThis will not delete the source file, but it will be ignored on future scans for this catalog.`,
+      `Remove "${selectedProduct.name}" from this catalog?\n\nThis will not delete the source files, but they will be ignored on future scans for this catalog.`,
     );
     if (!confirmed) return;
-    await window.api.assets.delete(selectedAsset.id);
-    setSelectedAssetId(null);
+    await window.api.products.delete(selectedProduct.id);
+    setSelectedProductId(null);
     setSelectedEntry(null);
-    await refreshAssets(activeProject.id);
-  }, [activeProject, refreshAssets, selectedAsset]);
+    await refreshProducts(activeProject.id);
+  }, [activeProject, refreshProducts, selectedProduct]);
 
   const handleSetProvider = useCallback(
     async (providerId: string, model: string) => {
@@ -184,18 +191,30 @@ export function App(): JSX.Element {
     [activeProject, refreshProjects],
   );
 
-  const filteredAssets = useMemo(() => {
-    if (assetFilter === 'processed') {
-      return assets.filter((asset) => asset.status === 'ready');
-    }
-    if (assetFilter === 'not-processed') {
-      return assets.filter((asset) => asset.status !== 'ready');
-    }
-    return assets;
-  }, [assetFilter, assets]);
+  const handleSetImagesOnly = useCallback(
+    async (imagesOnly: boolean) => {
+      if (!activeProject) return;
+      const updated = await window.api.project.setImagesOnly(activeProject.id, imagesOnly);
+      setActiveProject(updated);
+      // Persist the choice as the new default for newly-created catalogs.
+      window.localStorage.setItem('aiCatalogCreator.assetMode', imagesOnly ? 'images' : 'images-3d');
+      await refreshProducts(activeProject.id);
+    },
+    [activeProject, refreshProducts],
+  );
 
-  const processedCount = assets.filter((asset) => asset.status === 'ready').length;
-  const notProcessedCount = assets.length - processedCount;
+  const filteredProducts = useMemo(() => {
+    if (productFilter === 'processed') {
+      return products.filter((p) => p.status === 'ready');
+    }
+    if (productFilter === 'not-processed') {
+      return products.filter((p) => p.status !== 'ready');
+    }
+    return products;
+  }, [productFilter, products]);
+
+  const processedCount = products.filter((p) => p.status === 'ready').length;
+  const notProcessedCount = products.length - processedCount;
 
   return (
     <div className="app">
@@ -250,52 +269,56 @@ export function App(): JSX.Element {
             <>
               <Toolbar
                 project={activeProject}
-                assets={assets}
+                products={products}
                 scanProgress={scanProgress}
                 enrichProgress={enrichProgress}
                 onEnrichAll={handleEnrichAll}
                 onSetProvider={handleSetProvider}
+                onSetImagesOnly={handleSetImagesOnly}
                 onExport={() => setShowExport(true)}
                 refreshToken={providerRefreshToken}
               />
               <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="asset-filter-bar">
-                    <div className="segmented-control" aria-label="Asset filter">
+                    <div className="segmented-control" aria-label="Product filter">
                       <button
-                        className={assetFilter === 'all' ? 'active' : ''}
-                        onClick={() => setAssetFilter('all')}
+                        className={productFilter === 'all' ? 'active' : ''}
+                        onClick={() => setProductFilter('all')}
                       >
-                        All ({assets.length})
+                        All ({products.length})
                       </button>
                       <button
-                        className={assetFilter === 'processed' ? 'active' : ''}
-                        onClick={() => setAssetFilter('processed')}
+                        className={productFilter === 'processed' ? 'active' : ''}
+                        onClick={() => setProductFilter('processed')}
                       >
                         Processed ({processedCount})
                       </button>
                       <button
-                        className={assetFilter === 'not-processed' ? 'active' : ''}
-                        onClick={() => setAssetFilter('not-processed')}
+                        className={productFilter === 'not-processed' ? 'active' : ''}
+                        onClick={() => setProductFilter('not-processed')}
                       >
                         Not processed ({notProcessedCount})
                       </button>
                     </div>
                   </div>
-                  <AssetGrid
-                    assets={filteredAssets}
-                    selectedId={selectedAssetId}
-                    onSelect={setSelectedAssetId}
+                  <ProductGrid
+                    products={filteredProducts}
+                    selectedId={selectedProductId}
+                    onSelect={setSelectedProductId}
                   />
                 </div>
-                {selectedAsset && (
+                {selectedProduct && (
                   <div style={{ width: 420, flexShrink: 0 }}>
-                    <AssetDetail
-                      asset={selectedAsset}
+                    <ProductDetail
+                      product={selectedProduct}
                       entry={selectedEntry}
-                      onEnrich={() => handleEnrichOne(selectedAsset.id)}
+                      onEnrich={() => handleEnrichOne(selectedProduct.id)}
                       onSave={handleSaveEntry}
-                      onDelete={handleDeleteAsset}
+                      onDelete={handleDeleteProduct}
+                      onMerged={() => {
+                        if (activeProject) void refreshProducts(activeProject.id);
+                      }}
                     />
                   </div>
                 )}
@@ -336,6 +359,21 @@ export function App(): JSX.Element {
                   }
                 }}
               />
+            </div>
+            <div className="form-row" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input
+                id="pending-images-only"
+                type="checkbox"
+                checked={pendingCatalog.imagesOnly}
+                onChange={(e) =>
+                  setPendingCatalog((catalog) =>
+                    catalog ? { ...catalog, imagesOnly: e.target.checked } : catalog,
+                  )
+                }
+              />
+              <label htmlFor="pending-images-only" style={{ margin: 0 }}>
+                Images only (skip 3D scanning &amp; Blender)
+              </label>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button onClick={() => setPendingCatalog(null)}>Cancel</button>

@@ -8,8 +8,9 @@ export async function exportXlsx(rows: ExportRow[], outPath: string): Promise<st
 
   const sheet = wb.addWorksheet('Catalog');
   sheet.columns = [
-    { header: 'Filename', key: 'filename', width: 30 },
-    { header: 'Kind', key: 'kind', width: 10 },
+    { header: 'Product', key: 'product', width: 30 },
+    { header: 'Variant', key: 'variant', width: 22 },
+    { header: 'Kind', key: 'kind', width: 12 },
     { header: 'Title', key: 'title', width: 30 },
     { header: 'Handle', key: 'handle', width: 30 },
     { header: 'Short Description', key: 'short', width: 50 },
@@ -20,10 +21,10 @@ export async function exportXlsx(rows: ExportRow[], outPath: string): Promise<st
     { header: 'Tags', key: 'tags', width: 40 },
     { header: 'Price (USD)', key: 'price', width: 12 },
     { header: 'Vendor', key: 'vendor', width: 20 },
+    { header: 'Primary File', key: 'primary', width: 30 },
+    { header: 'Primary Path', key: 'abs', width: 60 },
     { header: 'LLM Provider', key: 'provider', width: 14 },
     { header: 'LLM Model', key: 'model', width: 30 },
-    { header: 'Absolute Path', key: 'abs', width: 60 },
-    { header: 'Thumbnail Path', key: 'thumb', width: 60 },
   ];
 
   sheet.getRow(1).font = { bold: true };
@@ -31,24 +32,28 @@ export async function exportXlsx(rows: ExportRow[], outPath: string): Promise<st
 
   for (const r of rows) {
     const e = r.entry;
-    sheet.addRow({
-      filename: r.asset.filename,
-      kind: r.asset.kind,
-      title: e?.title ?? '',
-      handle: e?.handle ?? '',
-      short: e?.shortDescription ?? '',
-      long: e?.longDescription ?? '',
-      category: e?.category ?? '',
-      subcategory: e?.subcategory ?? '',
-      product_type: e?.productType ?? '',
-      tags: (e?.tags ?? []).join(', '),
-      price: e?.suggestedPrice ?? '',
-      vendor: e?.vendor ?? '',
-      provider: e?.llmProvider ?? '',
-      model: e?.llmModel ?? '',
-      abs: r.asset.absolutePath,
-      thumb: r.asset.thumbnailPath ?? '',
-    });
+    for (const v of r.variants) {
+      const primary = v.assets.find((a) => a.id === v.variant.primaryAssetId) ?? v.assets[0];
+      sheet.addRow({
+        product: r.product.name,
+        variant: v.variant.optionValues.join(' / ') || 'Default',
+        kind: r.product.kind,
+        title: e?.title ?? '',
+        handle: e?.handle ?? '',
+        short: v.variantEntry?.shortDescription || e?.shortDescription || '',
+        long: v.variantEntry?.longDescription || e?.longDescription || '',
+        category: e?.category ?? '',
+        subcategory: e?.subcategory ?? '',
+        product_type: e?.productType ?? '',
+        tags: (v.variantEntry?.tags?.length ? v.variantEntry.tags : e?.tags ?? []).join(', '),
+        price: v.variant.price ?? e?.suggestedPrice ?? '',
+        vendor: e?.vendor ?? '',
+        primary: primary?.filename ?? '',
+        abs: primary?.absolutePath ?? '',
+        provider: e?.llmProvider ?? '',
+        model: e?.llmModel ?? '',
+      });
+    }
   }
 
   await wb.xlsx.writeFile(outPath);

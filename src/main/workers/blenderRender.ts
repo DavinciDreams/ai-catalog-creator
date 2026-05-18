@@ -98,10 +98,18 @@ export interface RenderOptions {
   size?: number;
   scriptPath: string;
   timeoutMs?: number;
+  // Video output
+  video?: boolean;
+  videoFrames?: number;
+  videoFps?: number;
+  // Background and framing tweaks
+  bgColor?: [number, number, number]; // 0..1 each
+  margin?: number;                    // fit-to-frame margin, default 1.15
 }
 
 export interface RenderResult {
   imagePaths: string[];
+  videoPath: string | null;
   stdout: string;
   stderr: string;
   outputDirFiles: string[];
@@ -122,8 +130,16 @@ export async function renderTurntable(opts: RenderOptions): Promise<RenderResult
   fs.mkdirSync(opts.outputDir, { recursive: true });
   const angles = opts.angles ?? 4;
   const size = opts.size ?? 768;
+  const margin = opts.margin ?? 1.15;
+  const bg = opts.bgColor ?? [0.5, 0.5, 0.5];
+  const wantVideo = Boolean(opts.video);
+  const videoFrames = opts.videoFrames ?? 60;
+  const videoFps = opts.videoFps ?? 30;
+  // Video makes the render take meaningfully longer; bump the default budget when it's on.
+  const defaultTimeout = wantVideo ? 360_000 : 180_000;
+  const timeoutMs = opts.timeoutMs ?? defaultTimeout;
 
-  const args = [
+  const args: string[] = [
     '--background',
     '--python', opts.scriptPath,
     '--',
@@ -131,18 +147,26 @@ export async function renderTurntable(opts: RenderOptions): Promise<RenderResult
     '--output', opts.outputDir,
     '--angles', String(angles),
     '--size', String(size),
+    '--bg-color', `${bg[0]},${bg[1]},${bg[2]}`,
+    '--margin', String(margin),
   ];
+  if (wantVideo) {
+    args.push('--video');
+    args.push('--video-frames', String(videoFrames));
+    args.push('--video-fps', String(videoFps));
+  }
 
   return new Promise((resolve, reject) => {
     const child = spawn(blender, args, { windowsHide: true });
     const stderrChunks: Buffer[] = [];
     const stdoutChunks: Buffer[] = [];
     const rendered: string[] = [];
+    let videoPath: string | null = null;
 
     const timeout = setTimeout(() => {
       child.kill();
-      reject(new Error(`Blender render timed out after ${opts.timeoutMs ?? 120_000}ms`));
-    }, opts.timeoutMs ?? 120_000);
+      reject(new Error(`Blender render timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
 
     child.stdout.on('data', (chunk: Buffer) => {
       stdoutChunks.push(chunk);
@@ -150,6 +174,8 @@ export async function renderTurntable(opts: RenderOptions): Promise<RenderResult
       for (const line of lines) {
         if (line.startsWith('RENDERED:')) {
           rendered.push(line.slice('RENDERED:'.length).trim());
+        } else if (line.startsWith('VIDEO:')) {
+          videoPath = line.slice('VIDEO:'.length).trim();
         }
       }
     });
@@ -176,8 +202,10 @@ export async function renderTurntable(opts: RenderOptions): Promise<RenderResult
         .filter((file) => file.toLowerCase().endsWith('.png'))
         .map((file) => path.join(opts.outputDir, file));
       const renderedFiles = rendered.filter((p) => fs.existsSync(p));
+      const resolvedVideo = videoPath && fs.existsSync(videoPath) ? videoPath : null;
       resolve({
         imagePaths: actual.length > 0 ? actual : renderedFiles.length > 0 ? renderedFiles : pngFiles,
+        videoPath: resolvedVideo,
         stdout,
         stderr,
         outputDirFiles,
