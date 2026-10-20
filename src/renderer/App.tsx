@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import type {
   CatalogEntry,
   EnrichmentProgress,
@@ -389,6 +390,7 @@ export function App(): JSX.Element {
         </div>
       )}
       {showStartupSetup && <StartupSetupModal onDone={() => setShowStartupSetup(false)} />}
+      <Analytics />
     </div>
   );
 }
